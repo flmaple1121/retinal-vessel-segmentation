@@ -12,7 +12,7 @@ from . import data, features
 from .inference import predict
 from .metrics import METRICS, scores
 from .models import build
-from .train import setup
+from .train import read_input, setup
 
 METHODS = ("mlp", "fcn", "unet")
 
@@ -41,9 +41,9 @@ def preview(pair, cfg):
     return fig
 
 
-def curves(folder, cfg):
+def curves(folder, cfg, methods):
     fig, axes = plt.subplots(1, 3, figsize=(14, 4), layout="constrained")
-    for name in METHODS:
+    for name in methods:
         h = json.loads((folder / name / "history.json").read_text())
         best = max(h, key=lambda e: e["dice"])
         for ax, k in zip(axes, ("loss", "dice")):
@@ -63,7 +63,9 @@ def curves(folder, cfg):
 
 def comparison(pair, y, mask, predictions, path):
     rgb = cv2.imread(str(pair[0]))[:, :, ::-1]
-    fig, axes = plt.subplots(3, 5, figsize=(16, 10), layout="constrained")
+    fig, axes = plt.subplots(
+        3, 2 + len(predictions), figsize=(16, 10), layout="constrained"
+    )
     crop = np.s_[768:1280, 768:1280]
     for j, (label, a) in enumerate(
         [("Fundus", rgb), ("Annotation", y), *predictions.items()]
@@ -103,7 +105,7 @@ def pr_points(p, y, mask):
 def load_models(sets, cfg, folder):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     models = {}
-    for name in METHODS:
+    for name in ("fcn", "unet") if cfg.get("rgb") else METHODS:
         sub, key = setup(name, sets, cfg, folder)
         state = torch.load(sub / "best.pt", map_location="cpu", weights_only=True)
         if state["key"] != key or state["name"] != name:
@@ -111,7 +113,7 @@ def load_models(sets, cfg, folder):
         latest = torch.load(sub / "latest.pt", map_location="cpu", weights_only=True)
         if len(latest["history"]) < cfg["epochs"] and latest["stale"] < cfg["patience"]:
             raise ValueError(f"{name} training unfinished")
-        model = build(name, cfg["width"]).to(device)
+        model = build(name, cfg["width"], cfg.get("rgb", False)).to(device)
         model.load_state_dict(state["model"])
         models[name] = (model, state)
     return models, sub.parent
@@ -120,7 +122,7 @@ def load_models(sets, cfg, folder):
 def evaluate(sets, cfg, folder="runs"):
     sets = data.usable(sets)
     models, out = load_models(sets, cfg, folder)
-    curves(out, cfg)
+    curves(out, cfg, models)
     split = "val" if cfg["smoke"] else "test"
     pairs = sets["val"][:1] if cfg["smoke"] else sets["test"]
     examples = {
@@ -128,11 +130,11 @@ def evaluate(sets, cfg, folder="runs"):
         for g in {p[0].stem[-1] for p in pairs}
     }
     rows = []
-    pr = {k: [] for k in METHODS}
+    pr = {k: [] for k in models}
     for i, pair in enumerate(pairs):
         if i % 10 == 0:
             print(split, i, "/", len(pairs), flush=True)
-        x, y, m = data.read(pair)
+        x, y, m = read_input(pair, cfg)
         masks = {}
         for name, (model, state) in models.items():
             t = state["threshold"]
@@ -154,7 +156,7 @@ def evaluate(sets, cfg, folder="runs"):
             comparison(pair, y, m, masks, out / (pair[0].stem + ".png"))
         write_csv(out / "per_image.csv", rows)
     fig, ax = plt.subplots(figsize=(6, 5), layout="constrained")
-    for name in METHODS:
+    for name in models:
         recall, precision = np.mean(pr[name], axis=0)
         ax.plot(recall, precision, label=name)
     ax.set(
@@ -168,7 +170,7 @@ def evaluate(sets, cfg, folder="runs"):
     fig.savefig(out / "precision_recall.png", dpi=150)
     plt.close(fig)
     summary = []
-    for name in METHODS:
+    for name in models:
         for metric in METRICS:
             a = np.array([r[metric] for r in rows if r["method"] == name])
             v = a[np.isfinite(a)]

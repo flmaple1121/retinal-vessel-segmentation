@@ -11,7 +11,7 @@ def positions(length, patch, stride):
 
 
 def blend(x, patch, stride, predict):
-    total = np.zeros_like(x, dtype="float32")
+    total = np.zeros(x.shape[:2], dtype="float32")
     count = np.zeros_like(total)
     for i in positions(x.shape[0], patch, stride):
         for j in positions(x.shape[1], patch, stride):
@@ -29,6 +29,8 @@ def predict(model, name, x, mask, stats, cfg, cache=None):
 
     def apply(a):
         t = torch.as_tensor((a - mean) / std, device=device, dtype=torch.float32)
+        if name != "mlp":
+            t = t.movedim(-1, 1) if t.ndim == 4 else t[:, None]
         with torch.autocast(
             device.type, enabled=device.type == "cuda" and name != "mlp"
         ):
@@ -36,9 +38,7 @@ def predict(model, name, x, mask, stats, cfg, cache=None):
         return logits.float().sigmoid().cpu().numpy()
 
     if name != "mlp":
-        return blend(
-            x, cfg["patch"], cfg["stride"], lambda a: apply(a[None, None])[0, 0]
-        )
+        return blend(x, cfg["patch"], cfg["stride"], lambda a: apply(a[None])[0, 0])
     # Validation revisits the same field every epoch. Keep only in-field rows
     # on runtime-local storage, independent of weights and threshold.
     if cache is not None and cache.exists():
