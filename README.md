@@ -179,25 +179,60 @@ Select the epoch and threshold for each method by maximizing mean validation Dic
 
 ### Metric formulas
 
+| Metric | Interpretation |
+| --- | --- |
+| Dice (F1) | Twice the overlap divided by the combined predicted and annotated vessel areas. It balances precision and recall. |
+| Precision | Fraction of predicted vessel pixels that are correct. Low precision indicates many false detections among the predictions. |
+| Recall (sensitivity) | Fraction of annotated vessel pixels detected. Low recall indicates many missed vessels or vessel segments. |
+| Average precision (AP) | Precision weighted by the increase in recall at each threshold. High AP means vessel pixels generally rank ahead of background pixels. |
+| Centerline Dice (clDice) | Harmonic mean of predicted and annotated centerline coverage. It measures how well each mask covers the other mask's vessel centerlines. |
+
+#### Pixel confusion matrix
+
 The [scoring code](vessels/metrics.py) evaluates each image inside its retinal field. Let $G$ be the set of annotated vessel pixels and $P$ the set of pixels whose predicted vessel probability is **at least** the selected threshold. Both sets exclude pixels outside the field. The notation $|A|$ counts the pixels in a set.
+
+| Prediction | Annotated vessel | Annotated background |
+| --- | --- | --- |
+| Vessel | **TP** (true positive) · correctly detected vessel pixel | **FP** (false positive) · background labeled as vessel |
+| Background | **FN** (false negative) · missed vessel pixel | **TN** (true negative) · correctly identified background pixel |
+
+Correctly classified background pixels (TN) contribute to the total pixel count. They do not enter the five scores directly. Adding more correctly classified background alone would leave vessel overlap unchanged.
 
 #### Dice, precision and recall
 
-**Dice** measures overlap. **Precision** asks what fraction of predicted vessel pixels are correct. **Recall** asks what fraction of annotated vessel pixels the model detects.
+Precision divides true positives by all predicted vessel pixels. Recall divides them by all annotated vessel pixels.
+
+$$
+\mathrm{Precision} = \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}}
+\qquad
+\mathrm{Recall} = \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}
+$$
+
+**Binary Dice equals the vessel-class F1 score.** The overlap counts true positives. The sum of both mask sizes counts each true positive twice and each false positive or false negative once.
 
 $$
 \mathrm{Dice} = \frac{2|P \cap G|}{|P|+|G|}
-\qquad
-\mathrm{Precision} = \frac{|P \cap G|}{|P|}
-\qquad
-\mathrm{Recall} = \frac{|P \cap G|}{|G|}
+= \frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}}
+= F_1
 $$
 
-For a nonempty annotation, an empty prediction gives zero Dice and recall, while precision is undefined.
+Equivalently, where the harmonic mean is defined,
+
+$$
+F_1 = \frac{2\,\mathrm{Precision}\,\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}
+$$
+
+This identity holds for binary masks in any dimension, including these 2D images. It applies to the thresholded evaluation masks. The soft Dice loss used during training operates on probabilities. For a nonempty annotation, an empty prediction gives zero Dice and recall, while precision is undefined.
 
 #### Average precision (AP)
 
 AP measures how well the model ranks vessel pixels across thresholds. Sort the $K$ distinct predicted probabilities from highest to lowest, adding all pixels with the same probability together. Let $p_k$ and $r_k$ be precision and recall after adding group $k$, with $r_0=0$.
+
+$$
+p_k = \frac{\mathrm{TP}_k}{\mathrm{TP}_k+\mathrm{FP}_k}
+\qquad
+r_k = \frac{\mathrm{TP}_k}{\mathrm{TP}_k+\mathrm{FN}_k}
+$$
 
 $$
 \mathrm{AP} = \sum_{k=1}^{K} (r_k-r_{k-1})\,p_k
@@ -207,7 +242,7 @@ Each increase in recall is weighted by the precision at that step. AP uses every
 
 #### Centerline Dice (clDice)
 
-Let $S(A)$ be the one-pixel-wide skeleton of mask $A$. Centerline precision $T_p$ measures how much of the predicted skeleton lies inside the annotation. Centerline sensitivity $T_s$ measures how much of the annotated skeleton lies inside the prediction.
+Let $S(A)$ be the one-pixel-wide skeleton of mask $A$. Centerline precision $T_p$ measures how much of the predicted skeleton lies inside the annotation. Centerline sensitivity $T_s$ measures how much of the annotated skeleton lies inside the prediction. The ordinary confusion matrix alone cannot recover these fractions because it does not record where the errors occur.
 
 $$
 T_p = \frac{|S(P) \cap G|}{\max(1,|S(P)|)}
@@ -233,7 +268,7 @@ $$
 s = \sqrt{\frac{1}{n-1}\sum_{i=1}^{n}(m_i-\bar{m})^2}
 $$
 
-All five metrics were defined on all $n=200$ test entries for every model. The RGB comparison reports the mean of the per-image differences in percentage points.
+All five metrics were defined on all $n=200$ test entries for every model. The reported mean Dice is the average of the per-image F1 scores. Taking the harmonic mean of the reported mean precision and mean recall generally gives a different value. The RGB comparison reports the mean of the per-image differences in percentage points.
 
 $$
 \Delta m = \frac{100}{n}\sum_{i=1}^{n}\left(m_{i,\mathrm{RGB}}-m_{i,\mathrm{green}}\right)
