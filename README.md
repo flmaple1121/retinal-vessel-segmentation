@@ -1,5 +1,15 @@
 # Retinal vessel segmentation on FIVES
 
+## RGB experiment on Kaggle
+
+Import [fives_rgb.ipynb](notebooks/fives_rgb.ipynb), enable Internet, select **GPU T4 x2** and choose **Run All**. The notebook downloads FIVES or accepts an attached archive or directory. It checks both models on validation data before full training. Set `SMOKE_ONLY = True` to stop after the short check and its validation report.
+
+FCN trains on GPU 0 and U-Net on GPU 1. Both use three RGB channels standardized from training fields, with the original split, crops, optimization and validation protocol. The full report includes `rgb_vs_green.csv` with the change in each metric relative to the archived results below.
+
+Save `/kaggle/working/fives-rgb` to keep checkpoints and logs. To resume, attach that output to a new session and set `RESTORE` to the attached `fives-rgb` folder. Each model resumes independently. The report ZIP excludes weights. Keep outputs containing dataset images private.
+
+## Archived green-channel experiment
+
 [Open in Colab](https://colab.research.google.com/github/flmaple1121/retinal-vessel-segmentation/blob/main/notebooks/fives.ipynb) · [Visual comparisons](#visual-comparisons) · [Notebook](notebooks/fives.ipynb) · [Configuration](configs/fives.yaml) · [Split manifest](splits/fives.csv)
 
 How well does a ten-feature pixel classifier compare with two convolutional models, and what changes when the decoder receives skip connections? Each pipeline predicts a vessel probability for every retinal pixel at 2048 × 2048. There is no morphological cleanup of predictions.
