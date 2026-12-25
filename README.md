@@ -4,17 +4,17 @@
 
 How well does a ten-feature pixel classifier compare with two convolutional models, and what changes when the decoder receives skip connections? Each pipeline predicts a vessel probability for every retinal pixel at 2048 × 2048. There is no morphological cleanup of predictions.
 
-**Experiment status.** Local CPU smoke checks cover all three methods. No full test-set scores are published. Smoke mode is a software check with reduced models, two training images and one validation image. Do not use its scores to rank methods.
+**Experiment status.** [Verification notes](VERIFICATION.md) cover the MATLAB comparison and CPU smoke runs. No full test-set scores are published. Smoke mode is a software check with reduced models, two training images and one validation image. Do not use its scores to rank methods.
 
 ## Run the experiment
 
-1. Open the notebook above or import [the raw notebook](https://raw.githubusercontent.com/flmaple1121/retinal-vessel-segmentation/main/notebooks/fives.ipynb) into a [Kaggle notebook](https://www.kaggle.com/code). Use a GPU for the full run and enable internet for the first clone and download. The notebook pins the implementation commit.
+1. Open the notebook above or import [the raw notebook](https://raw.githubusercontent.com/flmaple1121/retinal-vessel-segmentation/main/notebooks/fives.ipynb) into a [Kaggle notebook](https://www.kaggle.com/code). Choose a GPU accelerator for the full run and enable internet for the first clone and download. The notebook pins the implementation commit. On Kaggle choose File → Import Notebook → Link. Keep the notebook private to avoid redistributing the photographs.
 2. Run all cells with `SMOKE = True`. The first run downloads a 1.76 GB RAR from Figshare, checks the published MD5, extracts it and verifies the manifest. Set `ATTACHED` to an existing extracted dataset directory or the original archive to reuse a copy.
 3. Set `SMOKE = False` for the experiment. Keep the audit on for the first full run. Change `METHODS` to train one method at a time. The evaluation cell requires all three completed checkpoints. Smoke mode only evaluates the validation example.
 4. Save the output directory before a hosted session expires. On Colab set `USE_DRIVE = True` to write to MyDrive/FIVES/runs. On Kaggle save a version with outputs, attach it to the next session and set `RESTORE` to its fives-runs directory in a fresh runtime. Resume from the last completed epoch or sampled training shard. Preserve the same split and configuration.
 5. Review `summary.csv`, `per_image.csv`, the validation and precision-recall curves, and the error maps in `report.zip`. Full evaluation should produce 600 image-method rows. Output folders also contain checkpoints, per-epoch histories, model sizes and environment details. Keep reports containing patient images private.
 
-Feature extraction runs on the CPU and can dominate runtime even with a GPU. Budget several GB for sampled rows and checkpoints. Full MLP training caches validation fields in temporary storage when more than 22 GiB is free. This cache can be regenerated. Sessions may require multiple runs. Avoid saving the extracted dataset as a public notebook output.
+Full mode requires CUDA by default. All three models and the ten feature responses use the GPU. Archive I/O, field detection, boundary padding, kernel setup, sampling, scoring and plots use the CPU. The first GPU run checks feature agreement on a training crop. Budget several GB for sampled rows and checkpoints. Full MLP training caches validation fields in temporary storage when more than 22 GiB is free. This cache can be regenerated. Sessions may require multiple runs. Avoid saving the extracted dataset as a public notebook output.
 
 ### Local setup
 
