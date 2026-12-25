@@ -129,7 +129,9 @@ def evaluate(sets, cfg, folder="runs"):
     }
     rows = []
     pr = {k: [] for k in METHODS}
-    for pair in pairs:
+    for i, pair in enumerate(pairs):
+        if i % 10 == 0:
+            print(split, i, "/", len(pairs), flush=True)
         x, y, m = data.read(pair)
         masks = {}
         for name, (model, state) in models.items():

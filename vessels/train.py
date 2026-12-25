@@ -69,6 +69,8 @@ def samples(pair, index, cfg, folder):
 def normalization(name, pairs, cfg, folder):
     total = squares = n = 0
     for i, pair in enumerate(pairs):
+        if i % 50 == 0:
+            print(name, "training statistics", i, "/", len(pairs), flush=True)
         if name == "mlp":
             x = samples(pair, i, cfg, folder)[:, :10]
         else:
@@ -83,7 +85,7 @@ def normalization(name, pairs, cfg, folder):
 
 
 def batches(name, pairs, cfg, folder, stats, rng):
-    mean, std = stats
+    mean, std = [np.asarray(v, dtype="float32") for v in stats]
     pending = []
     for i in rng.permutation(len(pairs)):
         if name == "mlp":
@@ -124,7 +126,9 @@ def validate(model, name, pairs, stats, cfg, cache_dir=None):
     lo, hi, step = cfg["thresholds"]
     grid = np.round(np.arange(lo, hi + step / 2, step), 6).astype("float32")
     curves = []
-    for pair in pairs:
+    for i, pair in enumerate(pairs):
+        if i % 40 == 0:
+            print(name, "validation", i, "/", len(pairs), flush=True)
         x, y, m = data.read(pair)
         cache = cache_dir / (pair[0].stem + ".npy") if cache_dir else None
         p = predict(model, name, x, m, stats, cfg, cache)
@@ -142,6 +146,7 @@ def train(name, sets, cfg, folder="runs"):
     torch.manual_seed(cfg["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = build(name, cfg["width"]).to(device)
+    print(name, "device", device, flush=True)
     opt = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
     amp = torch.amp.GradScaler("cuda", enabled=device == "cuda")
     latest = folder / "latest.pt"

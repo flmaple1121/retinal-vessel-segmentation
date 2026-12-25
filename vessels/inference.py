@@ -25,11 +25,15 @@ def blend(x, patch, stride, predict):
 def predict(model, name, x, mask, stats, cfg, cache=None):
     model.eval()
     device = next(model.parameters()).device
-    mean, std = stats
+    mean, std = [np.asarray(v, dtype="float32") for v in stats]
 
     def apply(a):
         t = torch.as_tensor((a - mean) / std, device=device, dtype=torch.float32)
-        return model(t).sigmoid().cpu().numpy()
+        with torch.autocast(
+            device.type, enabled=device.type == "cuda" and name != "mlp"
+        ):
+            logits = model(t)
+        return logits.float().sigmoid().cpu().numpy()
 
     if name != "mlp":
         return blend(
