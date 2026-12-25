@@ -1,0 +1,8 @@
+{
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "device": "Tesla T4",
+  "revision": "c7133ae6bed1de498ad5cc61d8c76568c4a8249d",
+  "free_GiB": 19
+}

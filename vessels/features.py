@@ -1,4 +1,4 @@
-"""Ten pixel features based on the thesis's Main_stare pipeline."""
+"""Ten per-pixel features for retinal vessel segmentation."""
 
 import cv2
 import numpy as np

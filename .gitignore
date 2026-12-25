@@ -13,3 +13,6 @@ __pycache__/
 .pytest_cache/
 fives-runs/
 .ruff_cache/
+
+# Original executed export contains source photographs and masks.
+/notebooks/fives with results.ipynb

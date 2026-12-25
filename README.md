@@ -4,7 +4,21 @@
 
 How well does a ten-feature pixel classifier compare with two convolutional models, and what changes when the decoder receives skip connections? Each pipeline predicts a vessel probability for every retinal pixel at 2048 × 2048. There is no morphological cleanup of predictions.
 
-**Experiment status.** [Verification notes](VERIFICATION.md) cover the MATLAB comparison and CPU smoke runs. No full test-set scores are published. Smoke mode is a software check with reduced models, two training images and one validation image. Do not use its scores to rank methods.
+## Results on 200 held-out test entries
+
+**U-Net achieved the highest mean Dice (0.8740)** and recovered more vessel pixels than the FCN. The FCN had the highest precision (0.8926). Both convolutional models scored higher than the MLP on Dice for every test entry.
+
+| Method | Dice | Precision | Recall | AP | clDice |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Features + MLP | 0.6883 | 0.6764 | 0.7647 | 0.7927 | 0.6294 |
+| FCN | 0.8689 | **0.8926** | 0.8538 | 0.9311 | 0.8746 |
+| U-Net | **0.8740** | 0.8759 | **0.8789** | **0.9329** | **0.8775** |
+
+U-Net improved Dice on **148 of 200** entries relative to the FCN. Its 2.51 percentage point gain in recall came with a 1.66 point drop in precision. The mean Dice gain was 0.51 points. Image quality mattered more in this sample. U-Net averaged 0.9097 Dice on images with no quality flags and 0.6088 on those with all three flags.
+
+![Distribution of Dice scores and paired differences between U-Net and FCN](results/comparison.png)
+
+[Full analysis and uncertainty](results/README.md) · [Executed notebook](notebooks/fives-results.ipynb) · [Per-image scores](results/per_image.csv) · [Verification](VERIFICATION.md)
 
 ## Run the experiment
 
@@ -12,7 +26,7 @@ How well does a ten-feature pixel classifier compare with two convolutional mode
 2. Run all cells with `SMOKE = True`. The first run downloads a 1.76 GB RAR from Figshare, checks the published MD5, extracts it and verifies the manifest. Set `ATTACHED` to an existing extracted dataset directory or the original archive to reuse a copy.
 3. Set `SMOKE = False` for the experiment. Keep the audit on for the first full run. Change `METHODS` to train one method at a time. The evaluation cell requires all three completed checkpoints. Smoke mode only evaluates the validation example.
 4. Save the output directory before a hosted session expires. On Colab set `USE_DRIVE = True` to write to MyDrive/FIVES/runs. On Kaggle save a version with outputs, attach it to the next session and set `RESTORE` to its fives-runs directory in a fresh runtime. Resume from the last completed epoch or sampled training shard. Preserve the same split and configuration.
-5. Review `summary.csv`, `per_image.csv`, the validation and precision-recall curves, and the error maps in `report.zip`. Full evaluation should produce 600 image-method rows. Output folders also contain checkpoints, per-epoch histories, model sizes and environment details. Keep reports containing patient images private.
+5. Review `summary.csv`, `per_image.csv`, the validation and precision-recall curves, and the error maps in `report.zip`. The completed run produced 600 image-method rows. Output folders also contain checkpoints, per-epoch histories, model sizes and environment details. Keep reports containing patient images private.
 
 Full mode requires CUDA by default. All three models and the ten feature responses use the GPU. Archive I/O, field detection, boundary padding, kernel setup, sampling, scoring and plots use the CPU. The first GPU run checks feature agreement on a training crop. Budget several GB for sampled rows and checkpoints. Full MLP training caches validation fields in temporary storage when more than 22 GiB is free. This cache can be regenerated. Sessions may require multiple runs. Avoid saving the extracted dataset as a public notebook output.
 
@@ -51,7 +65,7 @@ The field is the filled external contour of the largest region where any color c
 | FCN | Green-channel patches, encoder and decoder without skips | Binary cross-entropy + soft Dice loss |
 | U-Net | Same stages with concatenated encoder features | Same as FCN |
 
-The Python implementation follows the ten-feature Main_stare MATLAB variant. It uses inverted green, four Morlet magnitudes, two line responses, Hessian vesselness, a Gaussian matched filter and a sum of directional top-hat responses. Top-hat is an input feature. We sample 5% of in-field training pixels without replacement and standardize from training statistics. The port uses nearest-field padding, generated line masks, floating-point responses and Adam. Numerical equivalence to MATLAB has not been established.
+The MLP uses inverted green, four Morlet magnitudes, two line responses, Hessian vesselness, a Gaussian matched filter and a sum of directional top-hat responses. Top-hat is an input feature. We sample 5% of in-field training pixels without replacement and standardize from training statistics. The pipeline uses nearest-field padding, generated line masks, floating-point responses and Adam.
 
 **Filter pilot.** We compared the original spatial sizes with a 3.4× scale on central 512-pixel training crops from 101_A, 152_D, 302_G and 451_N. Their equivalent field diameters were about 2012 pixels, compared with an approximate 600-pixel reference. The larger Gaussian matched filter improved single-feature AP on all four crops, while individual Morlet scales varied. This small check informed the full-run scale. It does not establish an optimal setting or a trained-model advantage.
 
@@ -74,5 +88,5 @@ Compute each metric per image, then report the mean, sample standard deviation a
 ## Sources and attribution
 
 - Jin et al., [FIVES dataset paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC9352679/) and [original Figshare release](https://doi.org/10.6084/m9.figshare.19688169.v1). The archive, photographs and masks are excluded from Git.
-- The thesis method draws on the Morlet wavelet features of João V. B. Soares and collaborators and Frangi vesselness. The Python filters are independently implemented with OpenCV, SciPy and NumPy. No original MATLAB source files are distributed.
+- The feature extractor draws on the Morlet wavelet features of João V. B. Soares and collaborators and Frangi vesselness. The Python filters are independently implemented with OpenCV, SciPy and NumPy.
 - [U-Net](https://arxiv.org/abs/1505.04597) and [clDice](https://arxiv.org/abs/2003.07311) describe the architectural and topological ideas used here.
