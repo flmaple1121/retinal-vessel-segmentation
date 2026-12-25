@@ -1,0 +1,78 @@
+# Retinal vessel segmentation on FIVES
+
+[Open in Colab](https://colab.research.google.com/github/flmaple1121/retinal-vessel-segmentation/blob/main/notebooks/fives.ipynb) · [Notebook](notebooks/fives.ipynb) · [Configuration](configs/fives.yaml) · [Split manifest](splits/fives.csv)
+
+How well does a ten-feature pixel classifier compare with two convolutional models, and what changes when the decoder receives skip connections? Each pipeline predicts a vessel probability for every retinal pixel at 2048 × 2048. There is no morphological cleanup of predictions.
+
+**Experiment status.** Local CPU smoke checks cover all three methods. No full test-set scores are published. Smoke mode is a software check with reduced models, two training images and one validation image. Do not use its scores to rank methods.
+
+## Run the experiment
+
+1. Open the notebook above or import [the raw notebook](https://raw.githubusercontent.com/flmaple1121/retinal-vessel-segmentation/main/notebooks/fives.ipynb) into a [Kaggle notebook](https://www.kaggle.com/code). Use a GPU for the full run and enable internet for the first clone and download. The notebook pins the implementation commit.
+2. Run all cells with `SMOKE = True`. The first run downloads a 1.76 GB RAR from Figshare, checks the published MD5, extracts it and verifies the manifest. Set `ATTACHED` to an existing extracted dataset directory or the original archive to reuse a copy.
+3. Set `SMOKE = False` for the experiment. Keep the audit on for the first full run. Change `METHODS` to train one method at a time. The evaluation cell requires all three completed checkpoints. Smoke mode only evaluates the validation example.
+4. Save the output directory before a hosted session expires. On Colab set `USE_DRIVE = True` to write to MyDrive/FIVES/runs. On Kaggle save a version with outputs, attach it to the next session and set `RESTORE` to its fives-runs directory in a fresh runtime. Resume from the last completed epoch or sampled training shard. Preserve the same split and configuration.
+5. Review `summary.csv`, `per_image.csv`, the validation and precision-recall curves, and the error maps in `report.zip`. Full evaluation should produce 600 image-method rows. Output folders also contain checkpoints, per-epoch histories, model sizes and environment details. Keep reports containing patient images private.
+
+Feature extraction runs on the CPU and can dominate runtime even with a GPU. Budget several GB for sampled rows and checkpoints. Full MLP training caches validation fields in temporary storage when more than 22 GiB is free. This cache can be regenerated. Sessions may require multiple runs. Avoid saving the extracted dataset as a public notebook output.
+
+### Local setup
+
+Use Python 3.12 with a compatible PyTorch build. Windows needs bsdtar (included on the tested system as tar.exe). Linux needs unrar or bsdtar from libarchive-tools. Start in the repository root.
+
+```bash
+python -m pip install -r requirements.txt jupyterlab
+python -m unittest discover -s tests -v
+python -m vessels.download
+jupyter lab notebooks/fives.ipynb
+```
+
+[Local package versions](requirements-tested.txt) document the CPU environment. Hosted runtimes retain their supplied CUDA-enabled PyTorch. The notebook records the active runtime. Run the tests without downloading FIVES.
+
+## Data audit
+
+The original archive has 800 image-mask pairs and 794 distinct photograph file hashes. The manifest retains the official 200 test entries. Split the other 600 by diagnosis with seed 42, then swap within diagnosis to prevent exact duplicates crossing partitions. Each diagnosis contributes 120/30/50 entries before exclusions.
+
+| Partition | Manifest | Used | Reason |
+| --- | ---: | ---: | --- |
+| Training | 480 | 479 | 447_G.png has a blank mask |
+| Validation | 120 | 119 | 448_G.png has a blank mask |
+| Test | 200 | 200 | Official entries retained |
+
+Five pairs of training-source photographs are byte-identical with different mask files (AMD IDs 118/34, 121/61, 132/39, 53/97 and 55/134). Test IDs 32/48 also share a photograph. Both official annotations count towards the per-image test mean. No exact photograph file crosses the final splits. Patient independence remains unverified because filenames lack patient IDs.
+
+The field is the filled external contour of the largest region where any color channel exceeds 10/255. Identical fields constrain sampling, losses and scoring. This rule excluded 31,092 annotated pixels across training entries, 14,508 across validation and 10,723 across test. The annotation never defines the field.
+
+## Methods
+
+| Model | Input | Learning objective |
+| --- | --- | --- |
+| MLP | Ten features per pixel, 10 → 16 → 4 → 1, tanh hidden layers | Binary cross-entropy |
+| FCN | Green-channel patches, encoder and decoder without skips | Binary cross-entropy + soft Dice loss |
+| U-Net | Same stages with concatenated encoder features | Same as FCN |
+
+The Python implementation follows the ten-feature Main_stare MATLAB variant. It uses inverted green, four Morlet magnitudes, two line responses, Hessian vesselness, a Gaussian matched filter and a sum of directional top-hat responses. Top-hat is an input feature. We sample 5% of in-field training pixels without replacement and standardize from training statistics. The port uses nearest-field padding, generated line masks, floating-point responses and Adam. Numerical equivalence to MATLAB has not been established.
+
+**Filter pilot.** We compared the original spatial sizes with a 3.4× scale on central 512-pixel training crops from 101_A, 152_D, 302_G and 451_N. Their equivalent field diameters were about 2012 pixels, compared with an approximate 600-pixel reference. The larger Gaussian matched filter improved single-feature AP on all four crops, while individual Morlet scales varied. This small check informed the full-run scale. It does not establish an optimal setting or a trained-model advantage.
+
+Both CNNs use four pooling stages, 32 to 512 channels, group normalization, ReLU and transposed convolutions. Each epoch uses four seeded 512 × 512 crops per training image with matching flips. At inference, 25 overlapping tiles with stride 384 reconstruct each image by averaging probabilities. Skip connections change decoder parameter counts. Differences between the MLP and CNNs reflect the entire pipeline.
+
+## Evaluation
+
+Select the epoch and threshold for each method by maximizing mean validation Dice over thresholds 0.01 to 0.99 in steps of 0.01. Ties prefer the threshold nearest 0.5, then the smaller threshold. Keep the earliest equally good epoch. Stop after five checks without improvement or 30 epochs. Freeze each checkpoint and threshold before test scoring.
+
+| Score | Interpretation |
+| --- | --- |
+| Dice | Twice the overlap divided by the combined predicted and reference vessel areas |
+| Precision | Fraction of predicted vessel pixels that are correct |
+| Recall | Fraction of annotated vessel pixels detected |
+| Average precision | Precision weighted by recall increments, grouping equal scores |
+| clDice | Harmonic mean of predicted and reference centerline coverage |
+
+Compute each metric per image, then report the mean, sample standard deviation and undefined count. An empty prediction gives undefined precision and zero recall for a nonempty reference. AP uses unthresholded probabilities. Skeletonization is confined to clDice. The plotted precision-recall curve averages per-image coordinates on a common threshold grid. The AP calculation uses all distinct scores.
+
+## Sources and attribution
+
+- Jin et al., [FIVES dataset paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC9352679/) and [original Figshare release](https://doi.org/10.6084/m9.figshare.19688169.v1). The archive, photographs and masks are excluded from Git.
+- The thesis method draws on the Morlet wavelet features of João V. B. Soares and collaborators and Frangi vesselness. The Python filters are independently implemented with OpenCV, SciPy and NumPy. No original MATLAB source files are distributed.
+- [U-Net](https://arxiv.org/abs/1505.04597) and [clDice](https://arxiv.org/abs/2003.07311) describe the architectural and topological ideas used here.
