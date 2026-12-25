@@ -13,7 +13,7 @@ Two experiments compare vessel segmentation on the same **200 held-out FIVES ent
 
 ## Test results
 
-Each score is the mean of 200 image-level measurements. Each model used its own checkpoint and threshold selected on 119 validation entries. Bold values mark the highest mean in each column.
+Each score is the mean of 200 image-level measurements. Each model used its own checkpoint and threshold selected on 119 validation entries. Bold values mark the highest mean in each column. See the [metric formulas](#metric-formulas) for how each score is calculated.
 
 | Model | Input | Dice | Precision | Recall | AP | clDice |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -177,15 +177,67 @@ Both CNNs use four pooling stages, 32 to 512 channels, group normalization, ReLU
 
 Select the epoch and threshold for each method by maximizing mean validation Dice over thresholds 0.01 to 0.99 in steps of 0.01. Ties prefer the threshold nearest 0.5, then the smaller threshold. Keep the earliest equally good epoch. Stop after five checks without improvement or 30 epochs. Freeze each checkpoint and threshold before test scoring.
 
-| Score | Interpretation |
-| --- | --- |
-| Dice | Twice the overlap divided by the combined predicted and reference vessel areas |
-| Precision | Fraction of predicted vessel pixels that are correct |
-| Recall | Fraction of annotated vessel pixels detected |
-| Average precision | Precision weighted by recall increments, grouping equal scores |
-| clDice | Harmonic mean of predicted and reference centerline coverage |
+### Metric formulas
 
-Compute each metric per image, then report the mean, sample standard deviation and undefined count. An empty prediction gives undefined precision and zero recall for a nonempty reference. AP uses unthresholded probabilities. Skeletonization is confined to clDice. The plotted precision-recall curve averages per-image coordinates on a common threshold grid. The AP calculation uses all distinct scores.
+The [scoring code](vessels/metrics.py) evaluates each image inside its retinal field. Let $G$ be the set of annotated vessel pixels and $P$ the set of pixels whose predicted vessel probability is **at least** the selected threshold. Both sets exclude pixels outside the field. The notation $|A|$ counts the pixels in a set.
+
+#### Dice, precision and recall
+
+**Dice** measures overlap. **Precision** asks what fraction of predicted vessel pixels are correct. **Recall** asks what fraction of annotated vessel pixels the model detects.
+
+$$
+\mathrm{Dice} = \frac{2|P \cap G|}{|P|+|G|}
+\qquad
+\mathrm{Precision} = \frac{|P \cap G|}{|P|}
+\qquad
+\mathrm{Recall} = \frac{|P \cap G|}{|G|}
+$$
+
+For a nonempty annotation, an empty prediction gives zero Dice and recall, while precision is undefined.
+
+#### Average precision (AP)
+
+AP measures how well the model ranks vessel pixels across thresholds. Sort the $K$ distinct predicted probabilities from highest to lowest, adding all pixels with the same probability together. Let $p_k$ and $r_k$ be precision and recall after adding group $k$, with $r_0=0$.
+
+$$
+\mathrm{AP} = \sum_{k=1}^{K} (r_k-r_{k-1})\,p_k
+$$
+
+Each increase in recall is weighted by the precision at that step. AP uses every distinct score in the image. The plotted precision–recall curve averages coordinates across images on a common threshold grid. AP is undefined if the annotation contains no vessel pixels.
+
+#### Centerline Dice (clDice)
+
+Let $S(A)$ be the one-pixel-wide skeleton of mask $A$. Centerline precision $T_p$ measures how much of the predicted skeleton lies inside the annotation. Centerline sensitivity $T_s$ measures how much of the annotated skeleton lies inside the prediction.
+
+$$
+T_p = \frac{|S(P) \cap G|}{\max(1,|S(P)|)}
+\qquad
+T_s = \frac{|S(G) \cap P|}{\max(1,|S(G)|)}
+$$
+
+**clDice** combines these two coverage fractions using their harmonic mean.
+
+$$
+\mathrm{clDice} = \frac{2 T_p T_s}{T_p+T_s}
+$$
+
+When both coverage fractions are zero, clDice is zero unless both masks are empty. In that case, both Dice and clDice are undefined. Only clDice uses skeletonization.
+
+#### Averaging across images
+
+For each metric, the [report](vessels/report.py) gives equal weight to each image with a defined score $m_i$. It reports the mean, sample standard deviation and number of undefined scores.
+
+$$
+\bar{m} = \frac{1}{n}\sum_{i=1}^{n} m_i
+\qquad
+s = \sqrt{\frac{1}{n-1}\sum_{i=1}^{n}(m_i-\bar{m})^2}
+$$
+
+All five metrics were defined on all $n=200$ test entries for every model. The RGB comparison reports the mean of the per-image differences in percentage points.
+
+$$
+\Delta m = \frac{100}{n}\sum_{i=1}^{n}\left(m_{i,\mathrm{RGB}}-m_{i,\mathrm{green}}\right)
+$$
 
 ## Sources and attribution
 
