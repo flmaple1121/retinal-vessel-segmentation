@@ -1,0 +1,10 @@
+{
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "devices": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "revision": "c857aa1326b36030376caf46f75af7d20a95cd17"
+}

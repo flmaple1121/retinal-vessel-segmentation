@@ -13,28 +13,28 @@ MODELS = ("mlp", "fcn", "unet")
 METRICS = ("dice", "precision", "recall", "ap", "cldice")
 
 
-def read(name):
-    with (ROOT / name).open(newline="") as f:
+def read(name, root=ROOT):
+    with (root / name).open(newline="") as f:
         return list(csv.DictReader(f))
 
 
-def write(name, rows):
-    with (ROOT / name).open("w", newline="") as f:
+def write(name, rows, root=ROOT):
+    with (root / name).open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
 
 
-def verify():
-    rows = read("per_image.csv")
-    run = json.loads((ROOT / "run.json").read_text())
+def verify(root=ROOT, models=MODELS):
+    rows = read("per_image.csv", root)
+    run = json.loads((root / "run.json").read_text())
     names = sorted(run["split"]["test"])
-    summary = read("summary.csv")
-    assert len(rows) == 600 and len(names) == len(set(names)) == 200
-    assert len(summary) == 15 and not run["config"]["smoke"]
+    summary = read("summary.csv", root)
+    assert len(rows) == 200 * len(models) and len(names) == len(set(names)) == 200
+    assert len(summary) == len(METRICS) * len(models) and not run["config"]["smoke"]
     values = []
-    for model in MODELS:
-        history = json.loads((ROOT / model / "history.json").read_text())
+    for model in models:
+        history = json.loads((root / model / "history.json").read_text())
         best = max(history, key=lambda h: h["dice"])
         group = sorted(
             (r for r in rows if r["method"] == model), key=lambda r: r["image"]
@@ -50,7 +50,7 @@ def verify():
         assert ((x >= 0) & (x <= 1)).all()
         for k, v in zip(METRICS, x.T):
             (row,) = [r for r in summary if r["method"] == model and r["metric"] == k]
-            assert int(row["undefined"]) == 0
+            assert row["split"] == "test" and int(row["undefined"]) == 0
             np.testing.assert_allclose(
                 [v.mean(), v.std(ddof=1)],
                 [float(row["mean"]), float(row["sd"])],
@@ -61,7 +61,7 @@ def verify():
     return names, np.stack(values)
 
 
-def paired(names, values):
+def paired(names, values, models=MODELS, pairs=((2, 1), (1, 0), (2, 0)), root=ROOT):
     # Resample distinct photographs, keeping both annotations of one photo together.
     ids = ["32_A.png" if n == "48_A.png" else n for n in names]
     _, groups = np.unique(ids, return_inverse=True)
@@ -70,15 +70,15 @@ def paired(names, values):
     weights = rng.multinomial(count, np.full(count, 1 / count), size=10000)[:, groups]
     weights = weights / weights.sum(axis=1, keepdims=True)
     rows = []
-    for i, j in [(2, 1), (1, 0), (2, 0)]:
+    for i, j in pairs:
         delta = values[i] - values[j]
         lower, upper = np.quantile(weights @ delta, [0.025, 0.975], axis=0)
         for k, metric in enumerate(METRICS):
             d = delta[:, k]
             rows.append(
                 {
-                    "model": MODELS[i],
-                    "reference": MODELS[j],
+                    "model": models[i],
+                    "reference": models[j],
                     "metric": metric,
                     "mean_difference": d.mean(),
                     "median_difference": np.median(d),
@@ -89,16 +89,16 @@ def paired(names, values):
                     "losses": sum(d < 0),
                 }
             )
-    write("paired.csv", rows)
-    return rows[:5]
+    write("paired.csv", rows, root)
+    return rows
 
 
-def subgroups(names, values, workbook=None):
+def subgroups(names, values, workbook=None, models=MODELS, root=ROOT):
     rows = []
 
     def add(group, label, mask):
         part = values[:, mask, :]
-        for model, x in zip(MODELS, part):
+        for model, x in zip(models, part):
             rows.append(
                 dict(
                     group=group,
@@ -111,6 +111,7 @@ def subgroups(names, values, workbook=None):
 
     for g in "ADGN":
         add("diagnosis", g, [name.endswith("_" + g + ".png") for name in names])
+    boundary = len(rows)
     if workbook:
         from openpyxl import load_workbook
 
@@ -133,8 +134,8 @@ def subgroups(names, values, workbook=None):
                 g,
                 [quality[n] == 0 and n.endswith("_" + g + ".png") for n in names],
             )
-        write("quality.csv", rows[12:])
-    write("diagnosis.csv", rows[:12])
+        write("quality.csv", rows[boundary:], root)
+    write("diagnosis.csv", rows[:boundary], root)
 
 
 def plot(values, rows):
@@ -183,5 +184,5 @@ def plot(values, rows):
 if __name__ == "__main__":
     names, values = verify()
     subgroups(names, values, sys.argv[1] if len(sys.argv) > 1 else None)
-    plot(values, paired(names, values))
+    plot(values, paired(names, values)[:5])
     print("Verified 600 paired scores and 15 summary rows.")

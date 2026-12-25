@@ -1,0 +1,391 @@
+unet device cuda
+unet epoch 1 batch 100 loss 1.1028
+unet epoch 1 batch 200 loss 1.0533
+unet epoch 1 batch 300 loss 1.0081
+unet epoch 1 batch 400 loss 0.9592
+unet epoch 1 batch 500 loss 0.9088
+unet epoch 1 batch 600 loss 0.8681
+unet epoch 1 batch 700 loss 0.8394
+unet epoch 1 batch 800 loss 0.824
+unet epoch 1 batch 900 loss 0.8017
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 1 loss 0.7911 val Dice 0.6202
+unet epoch 2 batch 100 loss 0.6759
+unet epoch 2 batch 200 loss 0.669
+unet epoch 2 batch 300 loss 0.6508
+unet epoch 2 batch 400 loss 0.6366
+unet epoch 2 batch 500 loss 0.6214
+unet epoch 2 batch 600 loss 0.6079
+unet epoch 2 batch 700 loss 0.595
+unet epoch 2 batch 800 loss 0.5847
+unet epoch 2 batch 900 loss 0.5794
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 2 loss 0.5764 val Dice 0.6892
+unet epoch 3 batch 100 loss 0.5175
+unet epoch 3 batch 200 loss 0.5228
+unet epoch 3 batch 300 loss 0.5269
+unet epoch 3 batch 400 loss 0.5202
+unet epoch 3 batch 500 loss 0.5142
+unet epoch 3 batch 600 loss 0.516
+unet epoch 3 batch 700 loss 0.5158
+unet epoch 3 batch 800 loss 0.5126
+unet epoch 3 batch 900 loss 0.5146
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 3 loss 0.5138 val Dice 0.7252
+unet epoch 4 batch 100 loss 0.4518
+unet epoch 4 batch 200 loss 0.4787
+unet epoch 4 batch 300 loss 0.4807
+unet epoch 4 batch 400 loss 0.4721
+unet epoch 4 batch 500 loss 0.4814
+unet epoch 4 batch 600 loss 0.4814
+unet epoch 4 batch 700 loss 0.4879
+unet epoch 4 batch 800 loss 0.4868
+unet epoch 4 batch 900 loss 0.4856
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 4 loss 0.4829 val Dice 0.7387
+unet epoch 5 batch 100 loss 0.4739
+unet epoch 5 batch 200 loss 0.4687
+unet epoch 5 batch 300 loss 0.4576
+unet epoch 5 batch 400 loss 0.4524
+unet epoch 5 batch 500 loss 0.4544
+unet epoch 5 batch 600 loss 0.4496
+unet epoch 5 batch 700 loss 0.4509
+unet epoch 5 batch 800 loss 0.4487
+unet epoch 5 batch 900 loss 0.4452
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 5 loss 0.4433 val Dice 0.7691
+unet epoch 6 batch 100 loss 0.4161
+unet epoch 6 batch 200 loss 0.4272
+unet epoch 6 batch 300 loss 0.4301
+unet epoch 6 batch 400 loss 0.4364
+unet epoch 6 batch 500 loss 0.4304
+unet epoch 6 batch 600 loss 0.427
+unet epoch 6 batch 700 loss 0.4261
+unet epoch 6 batch 800 loss 0.4245
+unet epoch 6 batch 900 loss 0.4268
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 6 loss 0.4245 val Dice 0.7797
+unet epoch 7 batch 100 loss 0.397
+unet epoch 7 batch 200 loss 0.3934
+unet epoch 7 batch 300 loss 0.3955
+unet epoch 7 batch 400 loss 0.3929
+unet epoch 7 batch 500 loss 0.3986
+unet epoch 7 batch 600 loss 0.4002
+unet epoch 7 batch 700 loss 0.3995
+unet epoch 7 batch 800 loss 0.3958
+unet epoch 7 batch 900 loss 0.3967
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 7 loss 0.394 val Dice 0.7943
+unet epoch 8 batch 100 loss 0.3787
+unet epoch 8 batch 200 loss 0.3832
+unet epoch 8 batch 300 loss 0.3726
+unet epoch 8 batch 400 loss 0.3811
+unet epoch 8 batch 500 loss 0.3832
+unet epoch 8 batch 600 loss 0.3804
+unet epoch 8 batch 700 loss 0.3827
+unet epoch 8 batch 800 loss 0.3818
+unet epoch 8 batch 900 loss 0.3799
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 8 loss 0.376 val Dice 0.8087
+unet epoch 9 batch 100 loss 0.3643
+unet epoch 9 batch 200 loss 0.3634
+unet epoch 9 batch 300 loss 0.3453
+unet epoch 9 batch 400 loss 0.3482
+unet epoch 9 batch 500 loss 0.345
+unet epoch 9 batch 600 loss 0.349
+unet epoch 9 batch 700 loss 0.3461
+unet epoch 9 batch 800 loss 0.3447
+unet epoch 9 batch 900 loss 0.3417
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 9 loss 0.3388 val Dice 0.8251
+unet epoch 10 batch 100 loss 0.3316
+unet epoch 10 batch 200 loss 0.329
+unet epoch 10 batch 300 loss 0.327
+unet epoch 10 batch 400 loss 0.3226
+unet epoch 10 batch 500 loss 0.3301
+unet epoch 10 batch 600 loss 0.3256
+unet epoch 10 batch 700 loss 0.3229
+unet epoch 10 batch 800 loss 0.3205
+unet epoch 10 batch 900 loss 0.3171
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 10 loss 0.3139 val Dice 0.8444
+unet epoch 11 batch 100 loss 0.3257
+unet epoch 11 batch 200 loss 0.2918
+unet epoch 11 batch 300 loss 0.3076
+unet epoch 11 batch 400 loss 0.3089
+unet epoch 11 batch 500 loss 0.3017
+unet epoch 11 batch 600 loss 0.3039
+unet epoch 11 batch 700 loss 0.305
+unet epoch 11 batch 800 loss 0.3047
+unet epoch 11 batch 900 loss 0.3043
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 11 loss 0.3027 val Dice 0.8394
+unet epoch 12 batch 100 loss 0.2807
+unet epoch 12 batch 200 loss 0.2835
+unet epoch 12 batch 300 loss 0.2782
+unet epoch 12 batch 400 loss 0.2904
+unet epoch 12 batch 500 loss 0.2876
+unet epoch 12 batch 600 loss 0.2859
+unet epoch 12 batch 700 loss 0.2793
+unet epoch 12 batch 800 loss 0.2766
+unet epoch 12 batch 900 loss 0.279
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 12 loss 0.2788 val Dice 0.8445
+unet epoch 13 batch 100 loss 0.2695
+unet epoch 13 batch 200 loss 0.2698
+unet epoch 13 batch 300 loss 0.2734
+unet epoch 13 batch 400 loss 0.2755
+unet epoch 13 batch 500 loss 0.2798
+unet epoch 13 batch 600 loss 0.2748
+unet epoch 13 batch 700 loss 0.2708
+unet epoch 13 batch 800 loss 0.2655
+unet epoch 13 batch 900 loss 0.2657
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 13 loss 0.2659 val Dice 0.8598
+unet epoch 14 batch 100 loss 0.2443
+unet epoch 14 batch 200 loss 0.2525
+unet epoch 14 batch 300 loss 0.2603
+unet epoch 14 batch 400 loss 0.2635
+unet epoch 14 batch 500 loss 0.2617
+unet epoch 14 batch 600 loss 0.2616
+unet epoch 14 batch 700 loss 0.263
+unet epoch 14 batch 800 loss 0.2665
+unet epoch 14 batch 900 loss 0.2636
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 14 loss 0.2628 val Dice 0.872
+unet epoch 15 batch 100 loss 0.2598
+unet epoch 15 batch 200 loss 0.2785
+unet epoch 15 batch 300 loss 0.2665
+unet epoch 15 batch 400 loss 0.2601
+unet epoch 15 batch 500 loss 0.2521
+unet epoch 15 batch 600 loss 0.258
+unet epoch 15 batch 700 loss 0.2553
+unet epoch 15 batch 800 loss 0.2565
+unet epoch 15 batch 900 loss 0.2566
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 15 loss 0.2528 val Dice 0.8797
+unet epoch 16 batch 100 loss 0.2388
+unet epoch 16 batch 200 loss 0.2369
+unet epoch 16 batch 300 loss 0.241
+unet epoch 16 batch 400 loss 0.2411
+unet epoch 16 batch 500 loss 0.2371
+unet epoch 16 batch 600 loss 0.2356
+unet epoch 16 batch 700 loss 0.2361
+unet epoch 16 batch 800 loss 0.2342
+unet epoch 16 batch 900 loss 0.2429
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 16 loss 0.2433 val Dice 0.8828
+unet epoch 17 batch 100 loss 0.2516
+unet epoch 17 batch 200 loss 0.2614
+unet epoch 17 batch 300 loss 0.2476
+unet epoch 17 batch 400 loss 0.2515
+unet epoch 17 batch 500 loss 0.2511
+unet epoch 17 batch 600 loss 0.2445
+unet epoch 17 batch 700 loss 0.2435
+unet epoch 17 batch 800 loss 0.2457
+unet epoch 17 batch 900 loss 0.2429
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 17 loss 0.2447 val Dice 0.8802
+unet epoch 18 batch 100 loss 0.2287
+unet epoch 18 batch 200 loss 0.2209
+unet epoch 18 batch 300 loss 0.2202
+unet epoch 18 batch 400 loss 0.2236
+unet epoch 18 batch 500 loss 0.2241
+unet epoch 18 batch 600 loss 0.2214
+unet epoch 18 batch 700 loss 0.222
+unet epoch 18 batch 800 loss 0.2217
+unet epoch 18 batch 900 loss 0.2293
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 18 loss 0.2292 val Dice 0.8812
+unet epoch 19 batch 100 loss 0.213
+unet epoch 19 batch 200 loss 0.2162
+unet epoch 19 batch 300 loss 0.2126
+unet epoch 19 batch 400 loss 0.2185
+unet epoch 19 batch 500 loss 0.221
+unet epoch 19 batch 600 loss 0.2177
+unet epoch 19 batch 700 loss 0.2185
+unet epoch 19 batch 800 loss 0.2226
+unet epoch 19 batch 900 loss 0.2224
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 19 loss 0.2255 val Dice 0.8754
+unet epoch 20 batch 100 loss 0.3003
+unet epoch 20 batch 200 loss 0.2556
+unet epoch 20 batch 300 loss 0.2422
+unet epoch 20 batch 400 loss 0.2334
+unet epoch 20 batch 500 loss 0.2276
+unet epoch 20 batch 600 loss 0.2246
+unet epoch 20 batch 700 loss 0.2295
+unet epoch 20 batch 800 loss 0.231
+unet epoch 20 batch 900 loss 0.2289
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 20 loss 0.2297 val Dice 0.8908
+unet epoch 21 batch 100 loss 0.2177
+unet epoch 21 batch 200 loss 0.2069
+unet epoch 21 batch 300 loss 0.2132
+unet epoch 21 batch 400 loss 0.2146
+unet epoch 21 batch 500 loss 0.2156
+unet epoch 21 batch 600 loss 0.2135
+unet epoch 21 batch 700 loss 0.2135
+unet epoch 21 batch 800 loss 0.2181
+unet epoch 21 batch 900 loss 0.2194
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 21 loss 0.2218 val Dice 0.8895
+unet epoch 22 batch 100 loss 0.1928
+unet epoch 22 batch 200 loss 0.1875
+unet epoch 22 batch 300 loss 0.1925
+unet epoch 22 batch 400 loss 0.1966
+unet epoch 22 batch 500 loss 0.2033
+unet epoch 22 batch 600 loss 0.2083
+unet epoch 22 batch 700 loss 0.2129
+unet epoch 22 batch 800 loss 0.2144
+unet epoch 22 batch 900 loss 0.2133
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 22 loss 0.2119 val Dice 0.895
+unet epoch 23 batch 100 loss 0.1965
+unet epoch 23 batch 200 loss 0.1893
+unet epoch 23 batch 300 loss 0.1944
+unet epoch 23 batch 400 loss 0.1962
+unet epoch 23 batch 500 loss 0.2033
+unet epoch 23 batch 600 loss 0.2089
+unet epoch 23 batch 700 loss 0.207
+unet epoch 23 batch 800 loss 0.2109
+unet epoch 23 batch 900 loss 0.2113
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 23 loss 0.2088 val Dice 0.8965
+unet epoch 24 batch 100 loss 0.1722
+unet epoch 24 batch 200 loss 0.1853
+unet epoch 24 batch 300 loss 0.1831
+unet epoch 24 batch 400 loss 0.1882
+unet epoch 24 batch 500 loss 0.1935
+unet epoch 24 batch 600 loss 0.1963
+unet epoch 24 batch 700 loss 0.1952
+unet epoch 24 batch 800 loss 0.1988
+unet epoch 24 batch 900 loss 0.2019
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 24 loss 0.2035 val Dice 0.8963
+unet epoch 25 batch 100 loss 0.1943
+unet epoch 25 batch 200 loss 0.1977
+unet epoch 25 batch 300 loss 0.2073
+unet epoch 25 batch 400 loss 0.2061
+unet epoch 25 batch 500 loss 0.2069
+unet epoch 25 batch 600 loss 0.2063
+unet epoch 25 batch 700 loss 0.2034
+unet epoch 25 batch 800 loss 0.2062
+unet epoch 25 batch 900 loss 0.204
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 25 loss 0.2031 val Dice 0.899
+unet epoch 26 batch 100 loss 0.1983
+unet epoch 26 batch 200 loss 0.2027
+unet epoch 26 batch 300 loss 0.1953
+unet epoch 26 batch 400 loss 0.1985
+unet epoch 26 batch 500 loss 0.2011
+unet epoch 26 batch 600 loss 0.2034
+unet epoch 26 batch 700 loss 0.2005
+unet epoch 26 batch 800 loss 0.2004
+unet epoch 26 batch 900 loss 0.2006
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 26 loss 0.1993 val Dice 0.8974
+unet epoch 27 batch 100 loss 0.2478
+unet epoch 27 batch 200 loss 0.2155
+unet epoch 27 batch 300 loss 0.21
+unet epoch 27 batch 400 loss 0.2053
+unet epoch 27 batch 500 loss 0.209
+unet epoch 27 batch 600 loss 0.205
+unet epoch 27 batch 700 loss 0.2038
+unet epoch 27 batch 800 loss 0.2014
+unet epoch 27 batch 900 loss 0.199
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 27 loss 0.2046 val Dice 0.8968
+unet epoch 28 batch 100 loss 0.2178
+unet epoch 28 batch 200 loss 0.2231
+unet epoch 28 batch 300 loss 0.2133
+unet epoch 28 batch 400 loss 0.2093
+unet epoch 28 batch 500 loss 0.2026
+unet epoch 28 batch 600 loss 0.1993
+unet epoch 28 batch 700 loss 0.2
+unet epoch 28 batch 800 loss 0.1975
+unet epoch 28 batch 900 loss 0.2019
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 28 loss 0.2011 val Dice 0.8926
+unet epoch 29 batch 100 loss 0.1969
+unet epoch 29 batch 200 loss 0.1897
+unet epoch 29 batch 300 loss 0.1946
+unet epoch 29 batch 400 loss 0.2011
+unet epoch 29 batch 500 loss 0.2002
+unet epoch 29 batch 600 loss 0.1948
+unet epoch 29 batch 700 loss 0.1918
+unet epoch 29 batch 800 loss 0.1936
+unet epoch 29 batch 900 loss 0.1952
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 29 loss 0.1961 val Dice 0.8977
+unet epoch 30 batch 100 loss 0.1763
+unet epoch 30 batch 200 loss 0.1973
+unet epoch 30 batch 300 loss 0.1961
+unet epoch 30 batch 400 loss 0.1911
+unet epoch 30 batch 500 loss 0.1871
+unet epoch 30 batch 600 loss 0.1839
+unet epoch 30 batch 700 loss 0.1888
+unet epoch 30 batch 800 loss 0.1966
+unet epoch 30 batch 900 loss 0.1965
+unet validation 0 / 119
+unet validation 40 / 119
+unet validation 80 / 119
+unet 30 loss 0.1971 val Dice 0.9

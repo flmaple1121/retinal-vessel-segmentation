@@ -1,71 +1,147 @@
 # Retinal vessel segmentation on FIVES
 
-[Open in Colab](https://colab.research.google.com/github/flmaple1121/retinal-vessel-segmentation/blob/main/notebooks/fives.ipynb) · [Visual comparisons](#visual-comparisons) · [Notebook](notebooks/fives.ipynb) · [Configuration](configs/fives.yaml) · [Split manifest](splits/fives.csv)
+Two experiments compare vessel segmentation on the same **200 held-out FIVES entries**. The first compares a pixel classifier using ten handcrafted green-channel features with two convolutional networks trained on the green channel. The second trains the same FCN and U-Net architectures on RGB photographs.
 
-How well does a ten-feature pixel classifier compare with two convolutional models, and what changes when the decoder receives skip connections? Each pipeline predicts a vessel probability for every retinal pixel at 2048 × 2048. There is no morphological cleanup of predictions.
+**RGB FCN achieved the highest mean Dice (0.8784)** and recovered the largest fraction of annotated vessel pixels. **RGB U-Net achieved the highest precision (0.8975)**. The Dice gap between them was only 0.18 percentage points.
 
-## Results on 200 held-out test entries
+[Results](#test-results) · [Visual comparisons](#visual-comparisons) · [Reproduce the experiments](#reproduce-the-experiments) · [Methods](#methods) · [Verification](VERIFICATION.md)
 
-**U-Net achieved the highest mean Dice (0.8740)** and recovered more vessel pixels than the FCN. The FCN had the highest precision (0.8926). Both convolutional models scored higher than the MLP on Dice for every test entry.
+| Experiment | Training notebook | Completed run | Analysis | Scores |
+| --- | --- | --- | --- | --- |
+| Green channel · MLP, FCN and U-Net | [Run](notebooks/fives.ipynb) | [Executed notebook](notebooks/fives-results.ipynb) | [Model comparison](results/README.md) | [Per image](results/per_image.csv) · [Summary](results/summary.csv) |
+| RGB · FCN and U-Net | [Run](notebooks/fives_rgb.ipynb) | [Executed notebook](notebooks/fives-rgb-results.ipynb) | [RGB versus green](results/rgb/README.md) | [Per image](results/rgb/per_image.csv) · [Summary](results/rgb/summary.csv) |
 
-| Method | Dice | Precision | Recall | AP | clDice |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Features + MLP | 0.6883 | 0.6764 | 0.7647 | 0.7927 | 0.6294 |
-| FCN | 0.8689 | **0.8926** | 0.8538 | 0.9311 | 0.8746 |
-| U-Net | **0.8740** | 0.8759 | **0.8789** | **0.9329** | **0.8775** |
+## Test results
 
-U-Net improved Dice on **148 of 200** entries relative to the FCN. Its 2.51 percentage point gain in recall came with a 1.66 point drop in precision. The mean Dice gain was 0.51 points. Image quality mattered more in this sample. U-Net averaged 0.9097 Dice on images with no quality flags and 0.6088 on those with all three flags.
+Each score is the mean of 200 image-level measurements. Each model used its own checkpoint and threshold selected on 119 validation entries. Bold values mark the highest mean in each column.
 
-![Distribution of Dice scores and paired differences between U-Net and FCN](results/comparison.png)
+| Model | Input | Dice | Precision | Recall | AP | clDice |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| MLP | Green-derived features | 0.6883 | 0.6764 | 0.7647 | 0.7927 | 0.6294 |
+| FCN | Green | 0.8689 | 0.8926 | 0.8538 | 0.9311 | 0.8746 |
+| FCN | RGB | **0.8784** | 0.8777 | **0.8852** | **0.9382** | **0.8860** |
+| U-Net | Green | 0.8740 | 0.8759 | 0.8789 | 0.9329 | 0.8775 |
+| U-Net | RGB | 0.8766 | **0.8975** | 0.8626 | 0.9347 | 0.8778 |
 
-[Full analysis and uncertainty](results/README.md) · [Executed notebook](notebooks/fives-results.ipynb) · [Per-image scores](results/per_image.csv) · [Verification](VERIFICATION.md)
+### Model choice on the green channel
+
+Both convolutional networks scored higher than the MLP on Dice for every test entry. FCN gained 18.06 Dice points over the MLP. U-Net gained a further 0.51 points over FCN, winning on 148 of 200 entries. Its recall rose by 2.51 points while precision fell by 1.66 points.
+
+![Green-channel Dice distributions and paired U-Net minus FCN differences](results/comparison.png)
+
+### What changed with RGB?
+
+For each model, we subtracted the green score from the RGB score on each test entry. The table shows mean changes in percentage points. The MLP used handcrafted features only in the first experiment.
+
+| Model | Dice | Precision | Recall | AP | clDice | Higher Dice with RGB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| FCN | +0.95 | −1.49 | +3.14 | +0.71 | +1.14 | 154 / 200 |
+| U-Net | +0.26 | +2.15 | −1.63 | +0.17 | +0.03 | 115 / 200 |
+
+**FCN gained more from RGB.** It recovered more vessel pixels on 192 entries. U-Net made a different tradeoff, improving precision on 188 entries while losing recall on 174. With RGB, FCN scored higher Dice than U-Net on 104 of 200 entries. Each configuration was trained once, so the small lead could change with another seed.
+
+![RGB minus green changes for both models with 95% paired bootstrap intervals](results/rgb/comparison.png)
+
+**RGB gains varied with image quality.** On the 15 entries with all three FIVES quality flags, RGB improved mean Dice by 4.10 points for FCN and 4.05 for U-Net. On the other 185, FCN gained 0.69 points and U-Net lost 0.05. All 200 entries remain in the primary analysis.
+
+The intervals reflect variation across photographs for these fitted models. We resampled 199 distinct photographs 10,000 times, keeping both annotations of one photograph together. See the [paired intervals](results/rgb/paired.csv), [per-image changes](results/rgb/per_image_delta.csv), [mean changes](results/rgb/rgb_vs_green.csv) and [quality breakdown](results/rgb/quality.csv).
+
+<a name="rgb-gallery"></a>
 
 ## Visual comparisons
 
-Each row shows the **original photograph**, **ground truth**, and predictions from the **MLP**, **FCN** and **U-Net**. White pixels mark vessels. The Dice scores apply to the individual image. Select any row to inspect fine branches at full figure size.
-
-The evaluation script selected the first test filename in each category before scoring. The FCN narrowly leads on these four examples, while U-Net achieved higher Dice on 148 of the 200 test entries.
+The evaluator selected the first test filename in each diagnosis before scoring. Each row shows the **photograph**, **manual annotation**, **FCN with green and RGB**, then **U-Net with green and RGB**. White pixels mark vessels. Select a figure to enlarge it or expand the green-channel comparison to see the MLP on the same image.
 
 ### Age-related macular degeneration · `10_A.png`
 
+[![Photograph and annotation, FCN green and RGB, then U-Net green and RGB for 10_A](results/rgb/examples/10_A.png)](results/rgb/examples/10_A.png)
+
+<details>
+<summary>Green-channel predictions from MLP, FCN and U-Net</summary>
+
 [![Age-related macular degeneration. Original, ground truth, MLP (Dice 0.764), FCN (0.874) and U-Net (0.868).](results/examples/10_A.png)](results/examples/10_A.png)
+
+</details>
 
 ### Diabetic retinopathy · `100_D.png`
 
+[![Photograph and annotation, FCN green and RGB, then U-Net green and RGB for 100_D](results/rgb/examples/100_D.png)](results/rgb/examples/100_D.png)
+
+<details>
+<summary>Green-channel predictions from MLP, FCN and U-Net</summary>
+
 [![Diabetic retinopathy. Original, ground truth, MLP (Dice 0.838), FCN (0.929) and U-Net (0.924).](results/examples/100_D.png)](results/examples/100_D.png)
+
+</details>
 
 ### Glaucoma · `101_G.png`
 
+[![Photograph and annotation, FCN green and RGB, then U-Net green and RGB for 101_G](results/rgb/examples/101_G.png)](results/rgb/examples/101_G.png)
+
+<details>
+<summary>Green-channel predictions from MLP, FCN and U-Net</summary>
+
 [![Glaucoma. Original, ground truth, MLP (Dice 0.508), FCN (0.838) and U-Net (0.829).](results/examples/101_G.png)](results/examples/101_G.png)
+
+</details>
 
 ### Normal retina · `151_N.png`
 
+[![Photograph and annotation, FCN green and RGB, then U-Net green and RGB for 151_N](results/rgb/examples/151_N.png)](results/rgb/examples/151_N.png)
+
+<details>
+<summary>Green-channel predictions from MLP, FCN and U-Net</summary>
+
 [![Normal retina. Original, ground truth, MLP (Dice 0.614), FCN (0.897) and U-Net (0.893).](results/examples/151_N.png)](results/examples/151_N.png)
 
-The photographs and manual annotations come from [FIVES, Jin et al. (2022)](https://doi.org/10.1038/s41597-022-01564-3). The predictions and [image-level scores](results/per_image.csv) come from the completed GPU run.
+</details>
 
-## Run the experiment
+The photographs and annotations come from [FIVES, Jin et al. (2022)](https://doi.org/10.1038/s41597-022-01564-3). The panels preserve each report's display resolution. The individual Dice scores use the original 2048 × 2048 retinal fields.
 
-1. Open the notebook above or import [the raw notebook](https://raw.githubusercontent.com/flmaple1121/retinal-vessel-segmentation/main/notebooks/fives.ipynb) into a [Kaggle notebook](https://www.kaggle.com/code). Choose a GPU accelerator for the full run and enable internet for the first clone and download. The notebook pins the implementation commit. On Kaggle choose File → Import Notebook → Link. Keep the notebook private to avoid redistributing the photographs.
-2. Run all cells with `SMOKE = True`. The first run downloads a 1.76 GB RAR from Figshare, checks the published MD5, extracts it and verifies the manifest. Set `ATTACHED` to an existing extracted dataset directory or the original archive to reuse a copy.
-3. Set `SMOKE = False` for the experiment. Keep the audit on for the first full run. Change `METHODS` to train one method at a time. The evaluation cell requires all three completed checkpoints. Smoke mode only evaluates the validation example.
-4. Save the output directory before a hosted session expires. On Colab set `USE_DRIVE = True` to write to MyDrive/FIVES/runs. On Kaggle save a version with outputs, attach it to the next session and set `RESTORE` to its fives-runs directory in a fresh runtime. Resume from the last completed epoch or sampled training shard. Preserve the same split and configuration.
-5. Review `summary.csv`, `per_image.csv`, the validation and precision-recall curves, and the error maps in `report.zip`. The completed run produced 600 image-method rows. Output folders also contain checkpoints, per-epoch histories, model sizes and environment details. Keep reports containing patient images private.
+## Reproduce the experiments
 
-Full mode requires CUDA by default. All three models and the ten feature responses use the GPU. Archive I/O, field detection, boundary padding, kernel setup, sampling, scoring and plots use the CPU. The first GPU run checks feature agreement on a training crop. Budget several GB for sampled rows and checkpoints. Full MLP training caches validation fields in temporary storage when more than 22 GiB is free. This cache can be regenerated. Sessions may require multiple runs. Avoid saving the extracted dataset as a public notebook output.
+### Review the saved results
+
+From the repository root, install the [dependencies](requirements.txt) and run either analysis without downloading FIVES or training a model. The green analysis checks the original scores. The RGB analysis checks both runs and regenerates the paired comparison.
+
+```bash
+python -m pip install -r requirements.txt
+python results/analyze.py
+python results/analyze_rgb.py
+```
+
+To regenerate the quality breakdowns, install `openpyxl` and pass the path to the original `Quality Assessment.xlsx` as the final argument to each script.
+
+### Train on Kaggle
+
+Import a notebook using its raw link below. Enable Internet for the pinned code checkout and dataset download. Keep the notebook and any outputs containing source photographs private.
+
+| Setting | Green channel | RGB |
+| --- | --- | --- |
+| Kaggle import | [Raw green notebook](https://raw.githubusercontent.com/flmaple1121/retinal-vessel-segmentation/main/notebooks/fives.ipynb) | [Raw RGB notebook](https://raw.githubusercontent.com/flmaple1121/retinal-vessel-segmentation/main/notebooks/fives_rgb.ipynb) |
+| Full training | One GPU, MLP → FCN → U-Net | Two T4 GPUs, FCN on GPU 0 and U-Net on GPU 1 |
+| Short check only | `SMOKE = True` (default) | `SMOKE_ONLY = True` |
+| Full experiment | `SMOKE = False` | `SMOKE_ONLY = False` (default, includes the short check) |
+| Save or restore | `/kaggle/working/fives-runs` | `/kaggle/working/fives-rgb` |
+
+1. **Prepare the data.** Leave `ATTACHED = None` to download the 1.76 GB archive from Figshare, verify its MD5 and extract it. Alternatively, point `ATTACHED` at the original RAR or an extracted FIVES directory.
+2. **Choose the run and run all cells.** The short check uses two training images and one validation image. The full runs use the same [split manifest](splits/fives.csv) and [training settings](configs/fives.yaml). The RGB notebook compares its results with the committed green scores, so either experiment can run first.
+3. **Save the entire output folder.** The report ZIP contains tables and figures. Keep the model folders for `best.pt` and `latest.pt`. To resume in a fresh session, attach the saved output and set `RESTORE` to the corresponding folder above in the attached copy. Each model resumes independently.
+
+The [green notebook also runs on Colab](https://colab.research.google.com/github/flmaple1121/retinal-vessel-segmentation/blob/main/notebooks/fives.ipynb). Set `USE_DRIVE = True` to persist checkpoints in MyDrive/FIVES/runs. You can restrict `METHODS` to train one model at a time. Green evaluation requires all three completed checkpoints. Allow several GB for MLP samples and checkpoints. The MLP also caches validation features when more than 22 GiB of temporary space is available.
 
 ### Local setup
 
-Use Python 3.12 with a compatible PyTorch build. Windows needs bsdtar (included on the tested system as tar.exe). Linux needs unrar or bsdtar from libarchive-tools. Start in the repository root.
+Use Python 3.12 with a compatible PyTorch build. The original archive requires bsdtar or unrar. Windows provided bsdtar as `tar.exe` on the tested system. After installing the dependencies above, run the tests without downloading FIVES. For a local notebook run, download the dataset and open either training notebook.
 
 ```bash
-python -m pip install -r requirements.txt jupyterlab
 python -m unittest discover -s tests -v
+python -m pip install jupyterlab pandas
 python -m vessels.download
-jupyter lab notebooks/fives.ipynb
+jupyter lab notebooks
 ```
 
-[Local package versions](requirements-tested.txt) document the CPU environment. Hosted runtimes retain their supplied CUDA-enabled PyTorch. The notebook records the active runtime. Run the tests without downloading FIVES.
+[Local package versions](requirements-tested.txt) document the CPU environment. The full green and RGB runs used CUDA. See the [green environment](results/environment.json) and [RGB environment](results/rgb/environment.json).
 
 ## Data audit
 
@@ -86,8 +162,10 @@ The field is the filled external contour of the largest region where any color c
 | Model | Input | Learning objective |
 | --- | --- | --- |
 | MLP | Ten features per pixel, 10 → 16 → 4 → 1, tanh hidden layers | Binary cross-entropy |
-| FCN | Green-channel patches, encoder and decoder without skips | Binary cross-entropy + soft Dice loss |
+| FCN | Green or RGB patches, encoder and decoder without skips | Binary cross-entropy + soft Dice loss |
 | U-Net | Same stages with concatenated encoder features | Same as FCN |
+
+Both experiments predict a vessel probability at every pixel without morphological cleanup. Each CNN input channel is standardized using only pixels inside training retinal fields. RGB adds 576 weights to the first convolution of each network. The CNNs share the same crop schedule, augmentation, optimizer and model selection procedure.
 
 The MLP uses inverted green, four Morlet magnitudes, two line responses, Hessian vesselness, a Gaussian matched filter and a sum of directional top-hat responses. Top-hat is an input feature. We sample 5% of in-field training pixels without replacement and standardize from training statistics. The pipeline uses nearest-field padding, generated line masks, floating-point responses and Adam.
 
@@ -111,6 +189,6 @@ Compute each metric per image, then report the mean, sample standard deviation a
 
 ## Sources and attribution
 
-- Jin et al., [FIVES dataset paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC9352679/) and [original Figshare release](https://doi.org/10.6084/m9.figshare.19688169.v1). The repository includes four downsampled comparison figures. The dataset archive and standalone photographs and masks are excluded from Git.
+- Jin et al., [FIVES dataset paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC9352679/) and [original Figshare release](https://doi.org/10.6084/m9.figshare.19688169.v1). The gallery shows four FIVES entries in downsampled comparisons. The dataset archive and standalone photographs and masks are excluded from Git.
 - The feature extractor draws on the Morlet wavelet features of João V. B. Soares and collaborators and Frangi vesselness. The Python filters are independently implemented with OpenCV, SciPy and NumPy.
 - [U-Net](https://arxiv.org/abs/1505.04597) and [clDice](https://arxiv.org/abs/2003.07311) describe the architectural and topological ideas used here.

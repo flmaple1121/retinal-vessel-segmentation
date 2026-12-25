@@ -114,12 +114,13 @@ def field(rgb):
     ).astype(bool)
 
 
-def read(pair):
+def read(pair, rgb=False):
     bgr = cv2.imread(str(pair[0]))
     y = cv2.imread(str(pair[1]), cv2.IMREAD_GRAYSCALE)
     if bgr is None or y is None or bgr.shape[:2] != y.shape:
         raise ValueError(str(pair))
-    return bgr[:, :, 1].astype("float32") / 255, y > 127, field(bgr)
+    x = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB) if rgb else bgr[:, :, 1]
+    return x.astype("float32") / 255, y > 127, field(bgr)
 
 
 BLANK_MASKS = {"447_G.png", "448_G.png"}
@@ -137,7 +138,9 @@ def audit(sets):
     seen = {}
     for split, pairs in sets.items():
         excluded = 0
-        for pair in pairs:
+        for i, pair in enumerate(pairs):
+            if i % 100 == 0:
+                print("Audit", split, i, "/", len(pairs), flush=True)
             digest = hashlib.sha256(pair[0].read_bytes()).hexdigest()
             if digest in seen and seen[digest][0] != split:
                 raise ValueError(f"Duplicate: {pair[0]}, {seen[digest]}")
@@ -156,11 +159,11 @@ def audit(sets):
 
 def patches(image, cfg, rng):
     n = cfg["patch"]
-    h, w = image[0].shape
+    h, w = image[0].shape[:2]
     for _ in range(cfg["patches_per_image"]):
         i, j = rng.integers([h - n + 1, w - n + 1])
-        a = np.stack([x[i : i + n, j : j + n] for x in image])
-        for axis in (1, 2):
+        a = [x[i : i + n, j : j + n] for x in image]
+        for axis in (0, 1):
             if rng.random() < 0.5:
-                a = np.flip(a, axis)
-        yield a.copy()
+                a = [np.flip(x, axis) for x in a]
+        yield tuple(x.copy() for x in a)

@@ -1,0 +1,391 @@
+fcn device cuda
+fcn epoch 1 batch 100 loss 1.2297
+fcn epoch 1 batch 200 loss 1.2108
+fcn epoch 1 batch 300 loss 1.1529
+fcn epoch 1 batch 400 loss 1.0959
+fcn epoch 1 batch 500 loss 1.0416
+fcn epoch 1 batch 600 loss 0.9992
+fcn epoch 1 batch 700 loss 0.9637
+fcn epoch 1 batch 800 loss 0.9382
+fcn epoch 1 batch 900 loss 0.9086
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 1 loss 0.895 val Dice 0.6894
+fcn epoch 2 batch 100 loss 0.6945
+fcn epoch 2 batch 200 loss 0.6875
+fcn epoch 2 batch 300 loss 0.6792
+fcn epoch 2 batch 400 loss 0.6609
+fcn epoch 2 batch 500 loss 0.6507
+fcn epoch 2 batch 600 loss 0.6384
+fcn epoch 2 batch 700 loss 0.6287
+fcn epoch 2 batch 800 loss 0.6222
+fcn epoch 2 batch 900 loss 0.6146
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 2 loss 0.6107 val Dice 0.7533
+fcn epoch 3 batch 100 loss 0.5483
+fcn epoch 3 batch 200 loss 0.5465
+fcn epoch 3 batch 300 loss 0.5374
+fcn epoch 3 batch 400 loss 0.5293
+fcn epoch 3 batch 500 loss 0.519
+fcn epoch 3 batch 600 loss 0.5152
+fcn epoch 3 batch 700 loss 0.5124
+fcn epoch 3 batch 800 loss 0.5077
+fcn epoch 3 batch 900 loss 0.5057
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 3 loss 0.5029 val Dice 0.7861
+fcn epoch 4 batch 100 loss 0.418
+fcn epoch 4 batch 200 loss 0.4326
+fcn epoch 4 batch 300 loss 0.4366
+fcn epoch 4 batch 400 loss 0.4289
+fcn epoch 4 batch 500 loss 0.4369
+fcn epoch 4 batch 600 loss 0.4346
+fcn epoch 4 batch 700 loss 0.4375
+fcn epoch 4 batch 800 loss 0.4321
+fcn epoch 4 batch 900 loss 0.4297
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 4 loss 0.4256 val Dice 0.8058
+fcn epoch 5 batch 100 loss 0.3857
+fcn epoch 5 batch 200 loss 0.3854
+fcn epoch 5 batch 300 loss 0.372
+fcn epoch 5 batch 400 loss 0.3682
+fcn epoch 5 batch 500 loss 0.3703
+fcn epoch 5 batch 600 loss 0.3636
+fcn epoch 5 batch 700 loss 0.3642
+fcn epoch 5 batch 800 loss 0.3605
+fcn epoch 5 batch 900 loss 0.3574
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 5 loss 0.3563 val Dice 0.8322
+fcn epoch 6 batch 100 loss 0.3285
+fcn epoch 6 batch 200 loss 0.3296
+fcn epoch 6 batch 300 loss 0.3361
+fcn epoch 6 batch 400 loss 0.3323
+fcn epoch 6 batch 500 loss 0.3243
+fcn epoch 6 batch 600 loss 0.3228
+fcn epoch 6 batch 700 loss 0.3198
+fcn epoch 6 batch 800 loss 0.3174
+fcn epoch 6 batch 900 loss 0.3211
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 6 loss 0.3192 val Dice 0.8511
+fcn epoch 7 batch 100 loss 0.2965
+fcn epoch 7 batch 200 loss 0.2921
+fcn epoch 7 batch 300 loss 0.2918
+fcn epoch 7 batch 400 loss 0.2911
+fcn epoch 7 batch 500 loss 0.2984
+fcn epoch 7 batch 600 loss 0.2981
+fcn epoch 7 batch 700 loss 0.2964
+fcn epoch 7 batch 800 loss 0.295
+fcn epoch 7 batch 900 loss 0.297
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 7 loss 0.2953 val Dice 0.8587
+fcn epoch 8 batch 100 loss 0.2824
+fcn epoch 8 batch 200 loss 0.2898
+fcn epoch 8 batch 300 loss 0.2838
+fcn epoch 8 batch 400 loss 0.2946
+fcn epoch 8 batch 500 loss 0.2947
+fcn epoch 8 batch 600 loss 0.2939
+fcn epoch 8 batch 700 loss 0.2952
+fcn epoch 8 batch 800 loss 0.2937
+fcn epoch 8 batch 900 loss 0.2923
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 8 loss 0.2891 val Dice 0.868
+fcn epoch 9 batch 100 loss 0.2901
+fcn epoch 9 batch 200 loss 0.2927
+fcn epoch 9 batch 300 loss 0.2774
+fcn epoch 9 batch 400 loss 0.2746
+fcn epoch 9 batch 500 loss 0.27
+fcn epoch 9 batch 600 loss 0.2724
+fcn epoch 9 batch 700 loss 0.2731
+fcn epoch 9 batch 800 loss 0.275
+fcn epoch 9 batch 900 loss 0.2726
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 9 loss 0.2695 val Dice 0.869
+fcn epoch 10 batch 100 loss 0.2442
+fcn epoch 10 batch 200 loss 0.2462
+fcn epoch 10 batch 300 loss 0.2538
+fcn epoch 10 batch 400 loss 0.2542
+fcn epoch 10 batch 500 loss 0.2633
+fcn epoch 10 batch 600 loss 0.2596
+fcn epoch 10 batch 700 loss 0.2566
+fcn epoch 10 batch 800 loss 0.2549
+fcn epoch 10 batch 900 loss 0.2516
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 10 loss 0.2491 val Dice 0.8731
+fcn epoch 11 batch 100 loss 0.2618
+fcn epoch 11 batch 200 loss 0.2341
+fcn epoch 11 batch 300 loss 0.2497
+fcn epoch 11 batch 400 loss 0.2608
+fcn epoch 11 batch 500 loss 0.2524
+fcn epoch 11 batch 600 loss 0.2556
+fcn epoch 11 batch 700 loss 0.2584
+fcn epoch 11 batch 800 loss 0.2596
+fcn epoch 11 batch 900 loss 0.2582
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 11 loss 0.2561 val Dice 0.8712
+fcn epoch 12 batch 100 loss 0.238
+fcn epoch 12 batch 200 loss 0.2442
+fcn epoch 12 batch 300 loss 0.2375
+fcn epoch 12 batch 400 loss 0.2479
+fcn epoch 12 batch 500 loss 0.2438
+fcn epoch 12 batch 600 loss 0.2412
+fcn epoch 12 batch 700 loss 0.2374
+fcn epoch 12 batch 800 loss 0.2347
+fcn epoch 12 batch 900 loss 0.2379
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 12 loss 0.2379 val Dice 0.8746
+fcn epoch 13 batch 100 loss 0.2283
+fcn epoch 13 batch 200 loss 0.2292
+fcn epoch 13 batch 300 loss 0.2341
+fcn epoch 13 batch 400 loss 0.2363
+fcn epoch 13 batch 500 loss 0.2409
+fcn epoch 13 batch 600 loss 0.2358
+fcn epoch 13 batch 700 loss 0.2325
+fcn epoch 13 batch 800 loss 0.2284
+fcn epoch 13 batch 900 loss 0.2304
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 13 loss 0.231 val Dice 0.8757
+fcn epoch 14 batch 100 loss 0.227
+fcn epoch 14 batch 200 loss 0.2323
+fcn epoch 14 batch 300 loss 0.2363
+fcn epoch 14 batch 400 loss 0.2398
+fcn epoch 14 batch 500 loss 0.2354
+fcn epoch 14 batch 600 loss 0.2341
+fcn epoch 14 batch 700 loss 0.2352
+fcn epoch 14 batch 800 loss 0.2382
+fcn epoch 14 batch 900 loss 0.2365
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 14 loss 0.236 val Dice 0.8776
+fcn epoch 15 batch 100 loss 0.2337
+fcn epoch 15 batch 200 loss 0.251
+fcn epoch 15 batch 300 loss 0.2391
+fcn epoch 15 batch 400 loss 0.2314
+fcn epoch 15 batch 500 loss 0.225
+fcn epoch 15 batch 600 loss 0.2306
+fcn epoch 15 batch 700 loss 0.2282
+fcn epoch 15 batch 800 loss 0.2292
+fcn epoch 15 batch 900 loss 0.2292
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 15 loss 0.2263 val Dice 0.8879
+fcn epoch 16 batch 100 loss 0.21
+fcn epoch 16 batch 200 loss 0.2075
+fcn epoch 16 batch 300 loss 0.2156
+fcn epoch 16 batch 400 loss 0.2166
+fcn epoch 16 batch 500 loss 0.2138
+fcn epoch 16 batch 600 loss 0.2123
+fcn epoch 16 batch 700 loss 0.2138
+fcn epoch 16 batch 800 loss 0.213
+fcn epoch 16 batch 900 loss 0.2202
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 16 loss 0.2215 val Dice 0.8784
+fcn epoch 17 batch 100 loss 0.2302
+fcn epoch 17 batch 200 loss 0.2416
+fcn epoch 17 batch 300 loss 0.2275
+fcn epoch 17 batch 400 loss 0.2325
+fcn epoch 17 batch 500 loss 0.2333
+fcn epoch 17 batch 600 loss 0.2273
+fcn epoch 17 batch 700 loss 0.225
+fcn epoch 17 batch 800 loss 0.228
+fcn epoch 17 batch 900 loss 0.2245
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 17 loss 0.2257 val Dice 0.8869
+fcn epoch 18 batch 100 loss 0.2265
+fcn epoch 18 batch 200 loss 0.2152
+fcn epoch 18 batch 300 loss 0.2123
+fcn epoch 18 batch 400 loss 0.2145
+fcn epoch 18 batch 500 loss 0.2146
+fcn epoch 18 batch 600 loss 0.2113
+fcn epoch 18 batch 700 loss 0.2114
+fcn epoch 18 batch 800 loss 0.2118
+fcn epoch 18 batch 900 loss 0.2191
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 18 loss 0.2191 val Dice 0.8903
+fcn epoch 19 batch 100 loss 0.1914
+fcn epoch 19 batch 200 loss 0.1964
+fcn epoch 19 batch 300 loss 0.1958
+fcn epoch 19 batch 400 loss 0.2031
+fcn epoch 19 batch 500 loss 0.2065
+fcn epoch 19 batch 600 loss 0.2043
+fcn epoch 19 batch 700 loss 0.2058
+fcn epoch 19 batch 800 loss 0.2094
+fcn epoch 19 batch 900 loss 0.2099
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 19 loss 0.2116 val Dice 0.8853
+fcn epoch 20 batch 100 loss 0.29
+fcn epoch 20 batch 200 loss 0.248
+fcn epoch 20 batch 300 loss 0.2345
+fcn epoch 20 batch 400 loss 0.223
+fcn epoch 20 batch 500 loss 0.218
+fcn epoch 20 batch 600 loss 0.2145
+fcn epoch 20 batch 700 loss 0.2191
+fcn epoch 20 batch 800 loss 0.2206
+fcn epoch 20 batch 900 loss 0.2186
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 20 loss 0.2188 val Dice 0.8957
+fcn epoch 21 batch 100 loss 0.1992
+fcn epoch 21 batch 200 loss 0.1942
+fcn epoch 21 batch 300 loss 0.2038
+fcn epoch 21 batch 400 loss 0.2052
+fcn epoch 21 batch 500 loss 0.2062
+fcn epoch 21 batch 600 loss 0.2043
+fcn epoch 21 batch 700 loss 0.2039
+fcn epoch 21 batch 800 loss 0.2076
+fcn epoch 21 batch 900 loss 0.2082
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 21 loss 0.2111 val Dice 0.8937
+fcn epoch 22 batch 100 loss 0.1877
+fcn epoch 22 batch 200 loss 0.1836
+fcn epoch 22 batch 300 loss 0.1871
+fcn epoch 22 batch 400 loss 0.1928
+fcn epoch 22 batch 500 loss 0.1984
+fcn epoch 22 batch 600 loss 0.2027
+fcn epoch 22 batch 700 loss 0.2062
+fcn epoch 22 batch 800 loss 0.207
+fcn epoch 22 batch 900 loss 0.2059
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 22 loss 0.2046 val Dice 0.8919
+fcn epoch 23 batch 100 loss 0.1927
+fcn epoch 23 batch 200 loss 0.1836
+fcn epoch 23 batch 300 loss 0.1923
+fcn epoch 23 batch 400 loss 0.1956
+fcn epoch 23 batch 500 loss 0.2017
+fcn epoch 23 batch 600 loss 0.2049
+fcn epoch 23 batch 700 loss 0.2031
+fcn epoch 23 batch 800 loss 0.2062
+fcn epoch 23 batch 900 loss 0.2061
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 23 loss 0.2035 val Dice 0.8978
+fcn epoch 24 batch 100 loss 0.1692
+fcn epoch 24 batch 200 loss 0.1785
+fcn epoch 24 batch 300 loss 0.1775
+fcn epoch 24 batch 400 loss 0.1818
+fcn epoch 24 batch 500 loss 0.1877
+fcn epoch 24 batch 600 loss 0.1922
+fcn epoch 24 batch 700 loss 0.1919
+fcn epoch 24 batch 800 loss 0.1941
+fcn epoch 24 batch 900 loss 0.1973
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 24 loss 0.1978 val Dice 0.8955
+fcn epoch 25 batch 100 loss 0.1898
+fcn epoch 25 batch 200 loss 0.1923
+fcn epoch 25 batch 300 loss 0.2039
+fcn epoch 25 batch 400 loss 0.2037
+fcn epoch 25 batch 500 loss 0.2036
+fcn epoch 25 batch 600 loss 0.2038
+fcn epoch 25 batch 700 loss 0.2019
+fcn epoch 25 batch 800 loss 0.2048
+fcn epoch 25 batch 900 loss 0.2032
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 25 loss 0.2023 val Dice 0.8982
+fcn epoch 26 batch 100 loss 0.194
+fcn epoch 26 batch 200 loss 0.1957
+fcn epoch 26 batch 300 loss 0.189
+fcn epoch 26 batch 400 loss 0.1936
+fcn epoch 26 batch 500 loss 0.1983
+fcn epoch 26 batch 600 loss 0.2004
+fcn epoch 26 batch 700 loss 0.1977
+fcn epoch 26 batch 800 loss 0.1966
+fcn epoch 26 batch 900 loss 0.1962
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 26 loss 0.1951 val Dice 0.8964
+fcn epoch 27 batch 100 loss 0.241
+fcn epoch 27 batch 200 loss 0.2124
+fcn epoch 27 batch 300 loss 0.2087
+fcn epoch 27 batch 400 loss 0.2025
+fcn epoch 27 batch 500 loss 0.2073
+fcn epoch 27 batch 600 loss 0.2033
+fcn epoch 27 batch 700 loss 0.2027
+fcn epoch 27 batch 800 loss 0.2002
+fcn epoch 27 batch 900 loss 0.1975
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 27 loss 0.2027 val Dice 0.8937
+fcn epoch 28 batch 100 loss 0.2112
+fcn epoch 28 batch 200 loss 0.2202
+fcn epoch 28 batch 300 loss 0.2106
+fcn epoch 28 batch 400 loss 0.2068
+fcn epoch 28 batch 500 loss 0.2001
+fcn epoch 28 batch 600 loss 0.196
+fcn epoch 28 batch 700 loss 0.1963
+fcn epoch 28 batch 800 loss 0.1932
+fcn epoch 28 batch 900 loss 0.198
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 28 loss 0.1978 val Dice 0.8913
+fcn epoch 29 batch 100 loss 0.1979
+fcn epoch 29 batch 200 loss 0.1899
+fcn epoch 29 batch 300 loss 0.1897
+fcn epoch 29 batch 400 loss 0.1975
+fcn epoch 29 batch 500 loss 0.197
+fcn epoch 29 batch 600 loss 0.1921
+fcn epoch 29 batch 700 loss 0.1894
+fcn epoch 29 batch 800 loss 0.1921
+fcn epoch 29 batch 900 loss 0.1939
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 29 loss 0.1949 val Dice 0.8984
+fcn epoch 30 batch 100 loss 0.1756
+fcn epoch 30 batch 200 loss 0.197
+fcn epoch 30 batch 300 loss 0.1968
+fcn epoch 30 batch 400 loss 0.1912
+fcn epoch 30 batch 500 loss 0.1874
+fcn epoch 30 batch 600 loss 0.1839
+fcn epoch 30 batch 700 loss 0.1895
+fcn epoch 30 batch 800 loss 0.197
+fcn epoch 30 batch 900 loss 0.1962
+fcn validation 0 / 119
+fcn validation 40 / 119
+fcn validation 80 / 119
+fcn 30 loss 0.1971 val Dice 0.8983

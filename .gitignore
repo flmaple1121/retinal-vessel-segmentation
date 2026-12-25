@@ -16,3 +16,5 @@ fives-runs/
 
 # Original executed export contains source photographs and masks.
 /notebooks/fives with results.ipynb
+/notebooks/fives-rgb with results.ipynb
+/fives-rgb/

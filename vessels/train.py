@@ -43,7 +43,8 @@ def setup(name, sets, cfg, folder):
     manifest = directory / "run.json"
     if manifest.exists() and manifest.read_text() != text:
         raise ValueError("Config or split changed. Use a new run directory.")
-    manifest.write_text(text)
+    if not manifest.exists():
+        manifest.write_text(text)
     result = directory / name
     result.mkdir(exist_ok=True)
     return result, hashlib.sha256(text.encode()).hexdigest()
@@ -66,6 +67,10 @@ def samples(pair, index, cfg, folder):
     return np.load(path)
 
 
+def read_input(pair, cfg):
+    return data.read(pair, rgb=True) if cfg.get("rgb") else data.read(pair)
+
+
 def normalization(name, pairs, cfg, folder):
     total = squares = n = 0
     for i, pair in enumerate(pairs):
@@ -74,7 +79,7 @@ def normalization(name, pairs, cfg, folder):
         if name == "mlp":
             x = samples(pair, i, cfg, folder)[:, :10]
         else:
-            image, _, mask = data.read(pair)
+            image, _, mask = read_input(pair, cfg)
             x = image[mask]
         total += x.sum(axis=0, dtype=np.float64)
         squares += np.square(x).sum(axis=0, dtype=np.float64)
@@ -86,6 +91,16 @@ def normalization(name, pairs, cfg, folder):
 
 def batches(name, pairs, cfg, folder, stats, rng):
     mean, std = [np.asarray(v, dtype="float32") for v in stats]
+
+    def collate(patches):
+        x, y, m = (np.stack(items) for items in zip(*patches))
+        x = (x - mean) / std
+        return (
+            (np.moveaxis(x, -1, 1) if x.ndim == 4 else x[:, None]),
+            y[:, None],
+            m[:, None],
+        )
+
     pending = []
     for i in rng.permutation(len(pairs)):
         if name == "mlp":
@@ -99,17 +114,15 @@ def batches(name, pairs, cfg, folder, stats, rng):
                     np.ones_like(rows[:, 10:]),
                 )
         else:
-            for patch in data.patches(data.read(pairs[i]), cfg, rng):
+            for patch in data.patches(read_input(pairs[i], cfg), cfg, rng):
                 if not patch[2].any():
                     continue
                 pending.append(patch)
                 if len(pending) == cfg["batch"]:
-                    x, y, m = np.stack(pending).transpose(1, 0, 2, 3)[:, :, None]
-                    yield (x - mean) / std, y, m
+                    yield collate(pending)
                     pending.clear()
     if pending:
-        x, y, m = np.stack(pending).transpose(1, 0, 2, 3)[:, :, None]
-        yield (x - mean) / std, y, m
+        yield collate(pending)
 
 
 def loss(logits, y, m, cnn):
@@ -129,7 +142,7 @@ def validate(model, name, pairs, stats, cfg, cache_dir=None):
     for i, pair in enumerate(pairs):
         if i % 40 == 0:
             print(name, "validation", i, "/", len(pairs), flush=True)
-        x, y, m = data.read(pair)
+        x, y, m = read_input(pair, cfg)
         cache = cache_dir / (pair[0].stem + ".npy") if cache_dir else None
         p = predict(model, name, x, m, stats, cfg, cache)
         curves.append(sweep(p, y, m, grid))
@@ -137,7 +150,7 @@ def validate(model, name, pairs, stats, cfg, cache_dir=None):
     return t, d, np.mean(curves, axis=0).tolist()
 
 
-def train(name, sets, cfg, folder="runs"):
+def train(name, sets, cfg, folder="runs", stats=None):
     sets = data.usable(sets)
     folder, key = setup(name, sets, cfg, folder)
     pairs, val = sets["train"], sets["val"]
@@ -145,7 +158,7 @@ def train(name, sets, cfg, folder="runs"):
         pairs, val = pairs[:2], val[:1]
     torch.manual_seed(cfg["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = build(name, cfg["width"]).to(device)
+    model = build(name, cfg["width"], cfg.get("rgb", False)).to(device)
     print(name, "device", device, flush=True)
     opt = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
     amp = torch.amp.GradScaler("cuda", enabled=device == "cuda")
@@ -163,7 +176,7 @@ def train(name, sets, cfg, folder="runs"):
         history, best, stale, stats = [
             state[k] for k in ("history", "best", "stale", "stats")
         ]
-    else:
+    elif stats is None:
         stats = normalization(name, pairs, cfg, folder)
     cache_dir = None
     if name == "mlp" and not cfg["smoke"]:
@@ -192,6 +205,17 @@ def train(name, sets, cfg, folder="runs"):
             amp.step(opt)
             amp.update()
             losses.append(value.item())
+            if cfg.get("rgb") and len(losses) % 100 == 0:
+                print(
+                    name,
+                    "epoch",
+                    epoch + 1,
+                    "batch",
+                    len(losses),
+                    "loss",
+                    round(float(np.mean(losses)), 4),
+                    flush=True,
+                )
         if not losses:
             raise ValueError("No training batches")
         t, d, curve = validate(model, name, val, stats, cfg, cache_dir)
