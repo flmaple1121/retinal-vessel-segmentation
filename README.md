@@ -4,7 +4,7 @@ Two experiments compare vessel segmentation on the same **200 held-out FIVES ent
 
 **RGB FCN achieved the highest mean Dice (0.8784)** and recovered the largest fraction of annotated vessel pixels. **RGB U-Net achieved the highest precision (0.8975)**. The Dice gap between them was only 0.18 percentage points.
 
-[Results](#test-results) · [Visual comparisons](#visual-comparisons) · [Reproduce the experiments](#reproduce-the-experiments) · [Methods](#methods) · [Verification](VERIFICATION.md)
+[Results](#test-results) · [Visual comparisons](#visual-comparisons) · [Reproduce the experiments](#reproduce-the-experiments) · [Methods](#methods) · [Training losses](#training-losses) · [Verification](VERIFICATION.md)
 
 | Experiment | Training notebook | Completed run | Analysis | Scores |
 | --- | --- | --- | --- | --- |
@@ -173,6 +173,50 @@ The MLP uses inverted green, four Morlet magnitudes, two line responses, Hessian
 
 Both CNNs use four pooling stages, 32 to 512 channels, group normalization, ReLU and transposed convolutions. Each epoch uses four seeded 512 × 512 crops per training image with matching flips. At inference, 25 overlapping tiles with stride 384 reconstruct each image by averaging probabilities. Skip connections change decoder parameter counts. Differences between the MLP and CNNs reflect the entire pipeline.
 
+### Training losses
+
+The [training code](vessels/train.py) minimizes a loss for each mini-batch. Let $B$ contain the valid pixels in that batch. For the MLP, these are sampled pixels inside the retinal field. For FCN and U-Net, they are all in-field pixels across the batch of training patches. Pixels outside the field contribute to neither loss.
+
+For pixel $i$, the label $y_i$ is 1 for vessel and 0 for background. The model outputs a logit $z_i$, which corresponds to the vessel probability $p_i = \sigma(z_i)$.
+
+#### MLP · Binary cross-entropy
+
+$$
+\mathcal{L}_{\mathrm{MLP}} = \mathcal{L}_{\mathrm{BCE}}
+= -\frac{1}{|B|}\sum_{i \in B}
+\left[y_i \cdot \log(p_i) + (1-y_i) \cdot \log(1-p_i)\right]
+$$
+
+Binary cross-entropy (BCE) penalizes each pixel according to the probability assigned to its correct class. A vessel pixel contributes $-\log(p_i)$ and a background pixel contributes $-\log(1-p_i)$. A confident mistake costs more than an uncertain prediction. The implementation computes BCE directly from logits for numerical stability.
+
+#### FCN and U-Net · Binary cross-entropy plus soft Dice loss
+
+Both networks use the same objective for green and RGB inputs. They add the two terms with equal weight.
+
+$$
+\mathcal{L}_{\mathrm{FCN}} = \mathcal{L}_{\mathrm{U\text{-}Net}}
+= \mathcal{L}_{\mathrm{BCE}} + \mathcal{L}_{\mathrm{softDice}}
+$$
+
+$$
+\mathcal{L}_{\mathrm{softDice}}
+= 1 - \frac{2 \cdot \sum_{i \in B} p_i \cdot y_i + 1}
+{\sum_{i \in B}(p_i+y_i) + 1}
+$$
+
+The product $p_i \cdot y_i$ counts predicted probability on annotated vessels toward the overlap. Predicted probability on background increases only the denominator. This gives the networks a direct incentive to recover the vessel structure even when background pixels dominate the batch. The implementation adds 1 to both numerator and denominator to keep the fraction defined even when both sums are zero.
+
+#### Soft Dice loss and evaluation Dice
+
+| Property | Soft Dice loss during training | Dice score during evaluation |
+| --- | --- | --- |
+| Input | Continuous probabilities, so gradients can guide learning | Binary predictions at the validation-selected threshold |
+| Aggregation | One ratio across all valid pixels in a mini-batch | One score per full image, then the mean across images |
+| Smoothing | Adds 1 to the numerator and denominator | No smoothing |
+| Direction | Lower is better, with 0 for perfect overlap | Higher is better, with 1 for perfect nonempty overlap |
+
+For example, consider one vessel pixel and one background pixel with predicted probabilities of 0.6 and 0.4 respectively. At a threshold of 0.5, both classifications are correct, so **evaluation Dice is 1**. The **soft Dice loss is about 0.267** because the probabilities still leave room for improvement. This is why subtracting the training loss from 1 does not recover the reported [Dice score](#metric-formulas).
+
 ## Evaluation
 
 Select the epoch and threshold for each method by maximizing mean validation Dice over thresholds 0.01 to 0.99 in steps of 0.01. Ties prefer the threshold nearest 0.5, then the smaller threshold. Keep the earliest equally good epoch. Stop after five checks without improvement or 30 epochs. Freeze each checkpoint and threshold before test scoring.
@@ -211,15 +255,15 @@ $$
 **Binary Dice equals the vessel-class F1 score.** The overlap counts true positives. The sum of both mask sizes counts each true positive twice and each false positive or false negative once.
 
 $$
-\mathrm{Dice} = \frac{2|P \cap G|}{|P|+|G|}
-= \frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}}
+\mathrm{Dice} = \frac{2 \cdot |P \cap G|}{|P|+|G|}
+= \frac{2 \cdot \mathrm{TP}}{2 \cdot \mathrm{TP}+\mathrm{FP}+\mathrm{FN}}
 = F_1
 $$
 
 Equivalently, where the harmonic mean is defined,
 
 $$
-F_1 = \frac{2\,\mathrm{Precision}\,\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}
+F_1 = \frac{2 \cdot \mathrm{Precision} \cdot \mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}
 $$
 
 This identity holds for binary masks in any dimension, including these 2D images. It applies to the thresholded evaluation masks. The soft Dice loss used during training operates on probabilities. For a nonempty annotation, an empty prediction gives zero Dice and recall, while precision is undefined.
@@ -235,7 +279,7 @@ r_k = \frac{\mathrm{TP}_k}{\mathrm{TP}_k+\mathrm{FN}_k}
 $$
 
 $$
-\mathrm{AP} = \sum_{k=1}^{K} (r_k-r_{k-1})\,p_k
+\mathrm{AP} = \sum_{k=1}^{K} (r_k-r_{k-1}) \cdot p_k
 $$
 
 Each increase in recall is weighted by the precision at that step. AP uses every distinct score in the image. The plotted precision–recall curve averages coordinates across images on a common threshold grid. AP is undefined if the annotation contains no vessel pixels.
@@ -253,7 +297,7 @@ $$
 **clDice** combines these two coverage fractions using their harmonic mean.
 
 $$
-\mathrm{clDice} = \frac{2 T_p T_s}{T_p+T_s}
+\mathrm{clDice} = \frac{2 \cdot T_p \cdot T_s}{T_p+T_s}
 $$
 
 When both coverage fractions are zero, clDice is zero unless both masks are empty. In that case, both Dice and clDice are undefined. Only clDice uses skeletonization.
