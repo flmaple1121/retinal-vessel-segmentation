@@ -1,5 +1,7 @@
 # What changed across the three models?
 
+This report covers the green-channel experiment. See the [RGB comparison](rgb/README.md) for the paired input study.
+
 **The largest gain came from switching from handcrafted features to a convolutional model.** The FCN gained 18.06 Dice points over the MLP. Adding skip connections in U-Net brought a further 0.51 points on average. The main difference between the two CNNs was which errors they made.
 
 [Executed notebook](../notebooks/fives-results.ipynb) · [Per-image scores](per_image.csv) · [Summary](summary.csv) · [Paired comparisons](paired.csv) · [Run configuration](run.json)

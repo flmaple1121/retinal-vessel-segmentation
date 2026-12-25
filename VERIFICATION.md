@@ -1,6 +1,16 @@
 # Verification notes
 
-## Completed experiment
+## RGB experiment on two Tesla T4 GPUs
+
+The [executed RGB notebook](notebooks/fives-rgb-results.ipynb) ran for 12,771.6 seconds (3 h 32 min 52 s) including setup, training and evaluation. The parallel training cell took 11,750.5 seconds, including training statistics. The [runtime](results/rgb/environment.json) recorded Python 3.13.16, PyTorch 2.11.0+cu130, CUDA 13.0 and two Tesla T4 devices. The notebook assigned FCN to GPU 0 and U-Net to GPU 1. Both logs recorded CUDA and matched the interleaved notebook output. The archived green run also trained an MLP, so the two total runtimes do not measure parallel speedup.
+
+- All seven executed code cells matched the [training notebook](notebooks/fives_rgb.ipynb) and finished without errors. Both displayed score tables matched the CSVs at the printed precision. All six final plots matched their exported PNGs byte for byte. All 17 ZIP members passed integrity checks and matched the extracted files.
+- The [run manifest](results/rgb/run.json) matched the green split and configuration apart from the RGB flag. We confirmed the split against the local dataset and recomputed per-channel means and standard deviations inside the 479 training fields to within 1e-8.
+- Both best and both latest checkpoints loaded into the RGB architectures on CPU. Their manifest keys, parameter counts, normalization, thresholds and epochs agreed with the saved run. All 30 validation curves for each model reproduced their logged selection. The best FCN checkpoint came from epoch 29 and U-Net from epoch 30.
+- The [paired analysis](results/analyze_rgb.py) matched all 400 RGB scores to the corresponding green CNN rows by model and filename. Recomputed means, sample standard deviations and RGB minus green changes matched the exported tables within 1e-12. These checks use the saved predictions' scores. We did not repeat GPU training or full test inference.
+- The public notebook retains the code, logs, numeric outputs and two aggregate plots. The [RGB gallery](README.md#rgb-gallery) uses the same four entries as the baseline. All 24 panels match the corresponding full-field pixels in the green gallery or the exported RGB reports. The reports rendered green and RGB panels at slightly different sizes. Raw notebooks, full archives, original image files and weights stay local.
+
+## Green-channel experiment
 
 The full notebook ran on a Tesla T4 with Python 3.13.16, PyTorch 2.11.0+cu130 and CUDA 13.0. All three models used CUDA. The archived notebook recorded 24,234 seconds of total runtime, including setup, training and evaluation. The maximum absolute CPU–GPU feature difference on the 256 × 256 training crop was 0.00001359.
 
