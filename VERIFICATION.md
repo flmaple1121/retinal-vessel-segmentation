@@ -7,7 +7,7 @@ The full notebook ran on a Tesla T4 with Python 3.13.16, PyTorch 2.11.0+cu130 an
 - The report archive passed its integrity check. All 13 entries matched the corresponding extracted files byte for byte.
 - The recorded configuration and split matched the pinned experiment after excluding the two blank masks. All three selected checkpoints loaded into their corresponding model architectures. Their epochs, thresholds and parameter counts matched the evaluation records.
 - The 600 scores in [per_image.csv](results/per_image.csv) cover the same 200 test entries for each method. Recomputing each mean and sample standard deviation matched all 15 [summary rows](results/summary.csv) to within 1e-12. The printed notebook scores agree at their displayed precision.
-- The [public results notebook](notebooks/fives-results.ipynb) preserves the executed code and numeric outputs. The two retained charts match the exported plots. Source images, annotations, image-derived examples, weights and sample caches remain outside version control.
+- The [public results notebook](notebooks/fives-results.ipynb) preserves the executed code and numeric outputs. The two retained charts match the exported plots. The [README gallery](README.md#visual-comparisons) uses the full-field row of each exported comparison. All 20 panels match the report pixels exactly. The new headers show Dice rounded to three decimal places. Standalone photographs, masks, weights and sample caches remain outside version control.
 
 ## Scale check
 

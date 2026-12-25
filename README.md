@@ -1,6 +1,6 @@
 # Retinal vessel segmentation on FIVES
 
-[Open in Colab](https://colab.research.google.com/github/flmaple1121/retinal-vessel-segmentation/blob/main/notebooks/fives.ipynb) · [Notebook](notebooks/fives.ipynb) · [Configuration](configs/fives.yaml) · [Split manifest](splits/fives.csv)
+[Open in Colab](https://colab.research.google.com/github/flmaple1121/retinal-vessel-segmentation/blob/main/notebooks/fives.ipynb) · [Visual comparisons](#visual-comparisons) · [Notebook](notebooks/fives.ipynb) · [Configuration](configs/fives.yaml) · [Split manifest](splits/fives.csv)
 
 How well does a ten-feature pixel classifier compare with two convolutional models, and what changes when the decoder receives skip connections? Each pipeline predicts a vessel probability for every retinal pixel at 2048 × 2048. There is no morphological cleanup of predictions.
 
@@ -19,6 +19,30 @@ U-Net improved Dice on **148 of 200** entries relative to the FCN. Its 2.51 perc
 ![Distribution of Dice scores and paired differences between U-Net and FCN](results/comparison.png)
 
 [Full analysis and uncertainty](results/README.md) · [Executed notebook](notebooks/fives-results.ipynb) · [Per-image scores](results/per_image.csv) · [Verification](VERIFICATION.md)
+
+## Visual comparisons
+
+Each row shows the **original photograph**, **ground truth**, and predictions from the **MLP**, **FCN** and **U-Net**. White pixels mark vessels. The Dice scores apply to the individual image. Select any row to inspect fine branches at full figure size.
+
+The evaluation script selected the first test filename in each category before scoring. The FCN narrowly leads on these four examples, while U-Net achieved higher Dice on 148 of the 200 test entries.
+
+### Age-related macular degeneration · `10_A.png`
+
+[![Age-related macular degeneration. Original, ground truth, MLP (Dice 0.764), FCN (0.874) and U-Net (0.868).](results/examples/10_A.png)](results/examples/10_A.png)
+
+### Diabetic retinopathy · `100_D.png`
+
+[![Diabetic retinopathy. Original, ground truth, MLP (Dice 0.838), FCN (0.929) and U-Net (0.924).](results/examples/100_D.png)](results/examples/100_D.png)
+
+### Glaucoma · `101_G.png`
+
+[![Glaucoma. Original, ground truth, MLP (Dice 0.508), FCN (0.838) and U-Net (0.829).](results/examples/101_G.png)](results/examples/101_G.png)
+
+### Normal retina · `151_N.png`
+
+[![Normal retina. Original, ground truth, MLP (Dice 0.614), FCN (0.897) and U-Net (0.893).](results/examples/151_N.png)](results/examples/151_N.png)
+
+The photographs and manual annotations come from [FIVES, Jin et al. (2022)](https://doi.org/10.1038/s41597-022-01564-3). The predictions and [image-level scores](results/per_image.csv) come from the completed GPU run.
 
 ## Run the experiment
 
@@ -87,6 +111,6 @@ Compute each metric per image, then report the mean, sample standard deviation a
 
 ## Sources and attribution
 
-- Jin et al., [FIVES dataset paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC9352679/) and [original Figshare release](https://doi.org/10.6084/m9.figshare.19688169.v1). The archive, photographs and masks are excluded from Git.
+- Jin et al., [FIVES dataset paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC9352679/) and [original Figshare release](https://doi.org/10.6084/m9.figshare.19688169.v1). The repository includes four downsampled comparison figures. The dataset archive and standalone photographs and masks are excluded from Git.
 - The feature extractor draws on the Morlet wavelet features of João V. B. Soares and collaborators and Frangi vesselness. The Python filters are independently implemented with OpenCV, SciPy and NumPy.
 - [U-Net](https://arxiv.org/abs/1505.04597) and [clDice](https://arxiv.org/abs/2003.07311) describe the architectural and topological ideas used here.
