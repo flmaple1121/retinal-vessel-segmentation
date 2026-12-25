@@ -1,0 +1,15 @@
+data/
+runs/
+outputs/
+*.rar
+*.pt
+*.npy
+*.npz
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
+*.egg-info/
+.pytest_cache/
+fives-runs/
+.ruff_cache/

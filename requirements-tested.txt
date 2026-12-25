@@ -1,0 +1,9 @@
+# Local CPU verification, Python 3.12.1. Hosted GPU runtimes keep their CUDA build.
+torch==2.15.0
+opencv-python==4.9.0.80
+numpy==1.26.4
+scipy==1.17.1
+scikit-image==0.26.0
+matplotlib==3.8.4
+PyYAML==6.0.3
+requests==2.32.5

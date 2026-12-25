@@ -1,0 +1,239 @@
+"""Training, checkpoint recovery and validation-only model selection."""
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+import yaml
+
+from . import data, features
+from .inference import predict
+from .metrics import choose, sweep
+from .models import build
+
+
+def config(smoke=False):
+    cfg = yaml.safe_load(Path("configs/fives.yaml").read_text())
+    cfg["smoke"] = smoke
+    if smoke:
+        cfg.update(
+            filter_scale=1.0,
+            width=4,
+            epochs=1,
+            patches_per_image=1,
+            sample_fraction=0.001,
+        )
+    return cfg
+
+
+def save(state, path):
+    temp = path.with_suffix(".tmp")
+    torch.save(state, temp)
+    temp.replace(path)
+
+
+def setup(name, sets, cfg, folder):
+    directory = Path(folder) / ("smoke" if cfg["smoke"] else "full")
+    directory.mkdir(parents=True, exist_ok=True)
+    split = {k: [str(p[0].name) for p in v] for k, v in sets.items()}
+    text = json.dumps({"config": cfg, "split": split}, sort_keys=True, indent=2)
+    manifest = directory / "run.json"
+    if manifest.exists() and manifest.read_text() != text:
+        raise ValueError("Config or split changed. Use a new run directory.")
+    manifest.write_text(text)
+    result = directory / name
+    result.mkdir(exist_ok=True)
+    return result, hashlib.sha256(text.encode()).hexdigest()
+
+
+def samples(pair, index, cfg, folder):
+    path = folder / f"{pair[0].stem}.npy"
+    if not path.exists():
+        x, y, m = data.read(pair)
+        a = features.sample(
+            features.maps(x, m, cfg["filter_scale"]),
+            y,
+            m,
+            cfg["sample_fraction"],
+            np.random.default_rng(cfg["seed"] + index),
+        )
+        with path.with_suffix(".tmp").open("wb") as out:
+            np.save(out, a)
+        path.with_suffix(".tmp").replace(path)
+    return np.load(path)
+
+
+def normalization(name, pairs, cfg, folder):
+    total = squares = n = 0
+    for i, pair in enumerate(pairs):
+        if name == "mlp":
+            x = samples(pair, i, cfg, folder)[:, :10]
+        else:
+            image, _, mask = data.read(pair)
+            x = image[mask]
+        total += x.sum(axis=0, dtype=np.float64)
+        squares += np.square(x).sum(axis=0, dtype=np.float64)
+        n += len(x)
+    mean = total / n
+    std = np.sqrt(np.maximum(squares / n - mean**2, 1e-12))
+    return np.asarray(mean).tolist(), np.asarray(std).tolist()
+
+
+def batches(name, pairs, cfg, folder, stats, rng):
+    mean, std = stats
+    pending = []
+    for i in rng.permutation(len(pairs)):
+        if name == "mlp":
+            a = samples(pairs[i], int(i), cfg, folder)
+            rng.shuffle(a)
+            for start in range(0, len(a), cfg["pixel_batch"]):
+                rows = a[start : start + cfg["pixel_batch"]]
+                yield (
+                    (rows[:, :10] - mean) / std,
+                    rows[:, 10:],
+                    np.ones_like(rows[:, 10:]),
+                )
+        else:
+            for patch in data.patches(data.read(pairs[i]), cfg, rng):
+                if not patch[2].any():
+                    continue
+                pending.append(patch)
+                if len(pending) == cfg["batch"]:
+                    x, y, m = np.stack(pending).transpose(1, 0, 2, 3)[:, :, None]
+                    yield (x - mean) / std, y, m
+                    pending.clear()
+    if pending:
+        x, y, m = np.stack(pending).transpose(1, 0, 2, 3)[:, :, None]
+        yield (x - mean) / std, y, m
+
+
+def loss(logits, y, m, cnn):
+    bce = (
+        F.binary_cross_entropy_with_logits(logits, y, reduction="none") * m
+    ).sum() / m.sum()
+    if not cnn:
+        return bce
+    p = logits.float().sigmoid()
+    return bce + 1 - (2 * (p * y * m).sum() + 1) / (((p + y) * m).sum() + 1)
+
+
+def validate(model, name, pairs, stats, cfg, cache_dir=None):
+    lo, hi, step = cfg["thresholds"]
+    grid = np.round(np.arange(lo, hi + step / 2, step), 6).astype("float32")
+    curves = []
+    for pair in pairs:
+        x, y, m = data.read(pair)
+        cache = cache_dir / (pair[0].stem + ".npy") if cache_dir else None
+        p = predict(model, name, x, m, stats, cfg, cache)
+        curves.append(sweep(p, y, m, grid))
+    t, d = choose(curves, grid)
+    return t, d, np.mean(curves, axis=0).tolist()
+
+
+def train(name, sets, cfg, folder="runs"):
+    sets = data.usable(sets)
+    folder, key = setup(name, sets, cfg, folder)
+    pairs, val = sets["train"], sets["val"]
+    if cfg["smoke"]:
+        pairs, val = pairs[:2], val[:1]
+    torch.manual_seed(cfg["seed"])
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = build(name, cfg["width"]).to(device)
+    opt = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
+    amp = torch.amp.GradScaler("cuda", enabled=device == "cuda")
+    latest = folder / "latest.pt"
+    history, best, stale = [], -1, 0
+    if latest.exists():
+        state = torch.load(latest, map_location="cpu", weights_only=True)
+        if state["key"] != key or state["name"] != name:
+            raise ValueError("Checkpoint mismatch")
+        model.load_state_dict(state["model"])
+        opt.load_state_dict(state["optimizer"])
+        if state["amp"] and amp.is_enabled():
+            amp.load_state_dict(state["amp"])
+        torch.set_rng_state(state["rng"])
+        history, best, stale, stats = [
+            state[k] for k in ("history", "best", "stale", "stats")
+        ]
+    else:
+        stats = normalization(name, pairs, cfg, folder)
+    cache_dir = None
+    if name == "mlp" and not cfg["smoke"]:
+        import shutil
+        import tempfile
+
+        storage = Path(tempfile.gettempdir()) / "fives-validation" / key
+        if storage.exists() or shutil.disk_usage(storage.parents[1]).free > 22 * 2**30:
+            cache_dir = storage
+    for epoch in range(len(history), cfg["epochs"]):
+        if stale >= cfg["patience"]:
+            break
+        model.train()
+        losses = []
+        rng = np.random.default_rng(cfg["seed"] + epoch)
+        for batch in batches(name, pairs, cfg, folder, stats, rng):
+            x, y, m = (
+                torch.as_tensor(z, device=device, dtype=torch.float32) for z in batch
+            )
+            opt.zero_grad(set_to_none=True)
+            with torch.autocast(device, enabled=device == "cuda"):
+                value = loss(model(x), y, m, name != "mlp")
+            if not torch.isfinite(value):
+                raise ValueError("Non-finite training loss")
+            amp.scale(value).backward()
+            amp.step(opt)
+            amp.update()
+            losses.append(value.item())
+        if not losses:
+            raise ValueError("No training batches")
+        t, d, curve = validate(model, name, val, stats, cfg, cache_dir)
+        history.append(
+            {
+                "epoch": epoch + 1,
+                "loss": float(np.mean(losses)),
+                "dice": d,
+                "threshold": t,
+                "curve": curve,
+            }
+        )
+        print(
+            name,
+            epoch + 1,
+            "loss",
+            round(history[-1]["loss"], 4),
+            "val Dice",
+            round(d, 4),
+            flush=True,
+        )
+        state = {
+            "name": name,
+            "key": key,
+            "model": model.state_dict(),
+            "stats": stats,
+            "threshold": t,
+            "config": cfg,
+            "epoch": epoch + 1,
+            "parameters": sum(p.numel() for p in model.parameters()),
+        }
+        if d > best:
+            best, stale = d, 0
+            save(state, folder / "best.pt")
+        else:
+            stale += 1
+        save(
+            dict(
+                **state,
+                optimizer=opt.state_dict(),
+                amp=amp.state_dict(),
+                rng=torch.get_rng_state(),
+                history=history,
+                best=best,
+                stale=stale,
+            ),
+            latest,
+        )
+    (folder / "history.json").write_text(json.dumps(history))
+    return history

@@ -1,0 +1,14 @@
+seed: 42
+patch: 512
+stride: 384
+patches_per_image: 4
+batch: 2
+width: 32
+pixel_batch: 4096
+sample_fraction: 0.05
+filter_scale: 3.4
+epochs: 30
+patience: 5
+lr: 0.001
+thresholds: [0.01, 0.99, 0.01]
+
