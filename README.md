@@ -200,7 +200,7 @@ $$
 
 $$
 \mathcal{L}_{\mathrm{softDice}}
-= 1 - \frac{2 \cdot \sum_{i \in B} p_i \cdot y_i + 1}
+= 1 - \frac{2 \sum_{i \in B} p_i \cdot y_i + 1}
 {\sum_{i \in B}(p_i+y_i) + 1}
 $$
 
@@ -255,15 +255,15 @@ $$
 **Binary Dice equals the vessel-class F1 score.** The overlap counts true positives. The sum of both mask sizes counts each true positive twice and each false positive or false negative once.
 
 $$
-\mathrm{Dice} = \frac{2 \cdot |P \cap G|}{|P|+|G|}
-= \frac{2 \cdot \mathrm{TP}}{2 \cdot \mathrm{TP}+\mathrm{FP}+\mathrm{FN}}
+\mathrm{Dice} = \frac{2 |P \cap G|}{|P|+|G|}
+= \frac{2 \mathrm{TP}}{2 \mathrm{TP}+\mathrm{FP}+\mathrm{FN}}
 = F_1
 $$
 
 Equivalently, where the harmonic mean is defined,
 
 $$
-F_1 = \frac{2 \cdot \mathrm{Precision} \cdot \mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}
+F_1 = \frac{2 \mathrm{Precision} \cdot \mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}
 $$
 
 This identity holds for binary masks in any dimension, including these 2D images. It applies to the thresholded evaluation masks. The soft Dice loss used during training operates on probabilities. For a nonempty annotation, an empty prediction gives zero Dice and recall, while precision is undefined.
@@ -297,7 +297,7 @@ $$
 **clDice** combines these two coverage fractions using their harmonic mean.
 
 $$
-\mathrm{clDice} = \frac{2 \cdot T_p \cdot T_s}{T_p+T_s}
+\mathrm{clDice} = \frac{2 T_p \cdot T_s}{T_p+T_s}
 $$
 
 When both coverage fractions are zero, clDice is zero unless both masks are empty. In that case, both Dice and clDice are undefined. Only clDice uses skeletonization.
