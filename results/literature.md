@@ -16,18 +16,37 @@ These are means recomputed from the [green](per_image.csv) and [RGB](rgb/per_ima
 
 The clearest comparison comes from our own matched inputs. On green, adding skips raised Dice by 0.51 percentage points. On RGB, the FCN led by 0.18 points and won on 104 of 200 entries. Its larger differences were in recall (+2.26 points) and precision (−1.98 points) relative to RGB U-Net. The FCN recovered more annotated vessel pixels while a larger fraction of its detections were false positives. Each model was trained once. The [paired bootstrap intervals](rgb/paired.csv) capture variation across photographs for these fitted models only.
 
-## Studies using the FIVES test partition
+## Architecture and performance compared with both RGB models
 
 All six studies in this review are from 2026. Links lead to the source tables. A dash means the cited result does not provide a matching value. We use vessel F1 as Dice and sensitivity as recall. None of the selected tables supplied a verified match for our [per-image average precision](../README.md#average-precision-ap). ROC AUC, precision at one threshold and centerline recall measure different quantities.
 
-| Study and model | Dice | Precision | Recall | clDice | Evaluation details |
-|---|---:|---:|---:|---:|---|
-| [TopoThinNet, Tables 1 and 3](https://www.researchgate.net/publication/403343584_TopoThinNet_A_Thin_Vessel_Aware_Topology_Preserving_CNN-Transformer_for_Retinal_Vessel_Segmentation) · SSRN preprint | 0.9070 | 0.9283 | 0.8936 | — | Official test set, 480/120/200 split, per-image means. Whole RGB photographs and masks resized to 512 × 512. |
-| [FPG-Seg study, supervised U-Net++ baseline, Table 1](https://arxiv.org/pdf/2610.22259#page=3) · preprint | 0.88 | — | — | 0.91 | Recommended split, images resized to 1024 × 1024. Ground-truth supervision with BCE, Dice and clDice losses. |
-| [FPG-Seg, Table 1](https://arxiv.org/pdf/2610.22259#page=3) · same preprint | 0.76 | — | — | 0.78 | Same split and size, trained with automatically generated masks. |
-| [LightVesselNet, Table IV](https://arxiv.org/pdf/2606.05354#page=8) · preprint | 0.8649 | 0.9352 | 0.8634 | — | Official 600/200 partition, resized inputs, approximately 75,000 parameters. |
-| [LFU-Net, Table 8](https://pmc.ncbi.nlm.nih.gov/articles/PMC13323734/) · journal article | 0.850 | 0.923 | 0.819 | — | 600 training and 200 independent test images. The network uses 480 × 480 inputs. |
-| [Adapted DA-VesselNet, Table 6](https://www.mdpi.com/2076-3417/16/15/7830) · journal article | 0.7447 | — | 0.7647 | — | 200 FIVES test images, mixed-source training and RFMiD adaptation, 384 × 384 inputs and threshold 0.40. |
+Scores below are percentages. The last two columns subtract our RGB FCN or RGB U-Net Dice from the row's Dice, in percentage points. Positive values mean higher reported Dice. Differences use displayed values, so the two-decimal scores in the FPG-Seg paper support only an approximate comparison. UGCP adds uncertainty-guided conservative propagation to each backbone.
+
+| Model | Basic architecture | Split | Dice | Precision | Recall | AP | clDice | Δ Dice vs FCN | Δ Dice vs U-Net |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| [**Our RGB FCN**](../vessels/models.py) | Four pooling stages, double convolutions and transposed convolutions, no skips | Official | 87.84 | 87.77 | 88.52 | 93.82 | 88.60 | 0.00 | +0.18 |
+| [**Our RGB U-Net**](../vessels/models.py) | Same FCN with four concatenated encoder skips | Official | 87.66 | 89.75 | 86.26 | 93.47 | 87.78 | −0.18 | 0.00 |
+| [TopoThinNet](https://www.researchgate.net/publication/403343584_TopoThinNet_A_Thin_Vessel_Aware_Topology_Preserving_CNN-Transformer_for_Retinal_Vessel_Segmentation) | CNN–Transformer with local and global attention and thin-vessel refinement | Official | 90.70 | 92.83 | 89.36 | — | — | +2.86 | +3.04 |
+| [Supervised U-Net++](https://arxiv.org/pdf/2610.22259#page=3) | Nested U-Net skips, trained on human annotations | Official | 88.00 | — | — | — | 91.00 | +0.16 | +0.34 |
+| [FPG-Seg](https://arxiv.org/pdf/2610.22259#page=3) | U-Net++ trained on graph-derived pseudo-masks | Official | 76.00 | — | — | — | 78.00 | −11.84 | −11.66 |
+| [LightVesselNet](https://arxiv.org/pdf/2606.05354#page=8) | Depthwise separable CNN with multiscale bottleneck and edge bypass | Official | 86.49 | 93.52 | 86.34 | — | — | −1.35 | −1.17 |
+| [LFU-Net](https://pmc.ncbi.nlm.nih.gov/articles/PMC13323734/) | Wavelet U-Net with low-rank adaptation and recursive attention | 600/200 | 85.00 | 92.30 | 81.90 | — | — | −2.84 | −2.66 |
+| [DA-VesselNet](https://www.mdpi.com/2076-3417/16/15/7830) | Pretrained ResNet-50 encoder and attention-gated U-Net decoder | Official | 74.47 | — | 76.47 | — | — | −13.37 | −13.19 |
+| [U-Net](https://arxiv.org/pdf/2605.20543#page=18) | CNN with encoder skips | 5-fold | 87.80 | — | — | — | 87.77 | −0.04 | +0.14 |
+| [U-Net + UGCP](https://arxiv.org/pdf/2605.20543#page=18) | CNN with encoder skips + uncertainty-guided refinement | 5-fold | 88.31 | — | — | — | 88.33 | +0.47 | +0.65 |
+| [FR-UNet](https://arxiv.org/pdf/2605.20543#page=18) | Full-resolution multiscale CNN | 5-fold | 87.76 | — | — | — | 88.41 | −0.08 | +0.10 |
+| [FR-UNet + UGCP](https://arxiv.org/pdf/2605.20543#page=18) | Full-resolution multiscale CNN + uncertainty-guided refinement | 5-fold | 87.93 | — | — | — | 88.95 | +0.09 | +0.27 |
+| [SwinUNETR](https://arxiv.org/pdf/2605.20543#page=18) | Swin Transformer encoder and CNN decoder | 5-fold | 86.68 | — | — | — | 86.14 | −1.16 | −0.98 |
+| [SwinUNETR + UGCP](https://arxiv.org/pdf/2605.20543#page=18) | Swin Transformer encoder and CNN decoder + uncertainty-guided refinement | 5-fold | 87.11 | — | — | — | 86.54 | −0.73 | −0.55 |
+
+### Evaluation details
+
+- [TopoThinNet, Tables 1 and 3](https://www.researchgate.net/publication/403343584_TopoThinNet_A_Thin_Vessel_Aware_Topology_Preserving_CNN-Transformer_for_Retinal_Vessel_Segmentation) · SSRN preprint — Official test set, 480/120/200 split, per-image means. Whole RGB photographs and masks resized to 512 × 512.
+- [FPG-Seg study, supervised U-Net++ baseline, Table 1](https://arxiv.org/pdf/2610.22259#page=3) · preprint — Recommended split, images resized to 1024 × 1024. Ground-truth supervision with BCE, Dice and clDice losses.
+- [FPG-Seg, Table 1](https://arxiv.org/pdf/2610.22259#page=3) · same preprint — Same split and size, trained with automatically generated masks.
+- [LightVesselNet, Table IV](https://arxiv.org/pdf/2606.05354#page=8) · preprint — Official 600/200 partition, resized inputs, approximately 75,000 parameters.
+- [LFU-Net, Table 8](https://pmc.ncbi.nlm.nih.gov/articles/PMC13323734/) · journal article — 600 training and 200 independent test images. The network uses 480 × 480 inputs.
+- [Adapted DA-VesselNet, Table 6](https://www.mdpi.com/2076-3417/16/15/7830) · journal article — 200 FIVES test images, mixed-source training and RFMiD adaptation, 384 × 384 inputs and threshold 0.40.
 
 **Closest split and averaging method.** TopoThinNet reported Dice 2.86 percentage points above RGB FCN and 3.04 above RGB U-Net. Compared with RGB FCN, the larger gap was precision (+5.06 points), followed by recall (+0.84). Its 512 × 512 image covers the entire retina, whereas our 512 × 512 crop covers one sixteenth of the original image area. Resizing changes the width and visibility of thin vessels in the reference mask. A matched comparison would require the same masks, scoring resolution, field of view and averaging procedure.
 
@@ -35,12 +54,6 @@ All six studies in this review are from 2026. Links lead to the source tables. A
 
 ## Five-fold cross-validation
 
-The [UGCP preprint, Table 2](https://arxiv.org/pdf/2605.20543#page=18) used single-channel 512 × 512 crops from native-resolution images and 50% sliding-window overlap. The authors combined the official partitions and evaluated five folds. The following comparisons are paired within their study.
-
-| Backbone | Dice before → after UGCP | clDice before → after UGCP |
-|---|---:|---:|
-| U-Net | 0.8780 → 0.8831 | 0.8777 → 0.8833 |
-| FR-UNet | 0.8776 → 0.8793 | 0.8841 → 0.8895 |
-| SwinUNETR | 0.8668 → 0.8711 | 0.8614 → 0.8654 |
+The [UGCP preprint, Table 2](https://arxiv.org/pdf/2605.20543#page=18) used single-channel 512 × 512 crops from native-resolution images and 50% sliding-window overlap. The authors combined the official partitions and evaluated five folds.
 
 Our RGB FCN's clDice of 0.8860 falls between the reported U-Net and FR-UNet results with UGCP. The two studies evaluated different test samples, so these small numerical differences cannot establish which model better preserves vessel centerlines. In our own [paired comparison](rgb/paired.csv), RGB FCN exceeded RGB U-Net on clDice for 159 of 200 entries, with a mean advantage of 0.82 points.
