@@ -1,6 +1,14 @@
 # Retinal vessel segmentation on FIVES
 
-The [Modal experiment guide](MODAL.md) covers the 24-run skip ablation, resolution control, and external evaluation on DRIVE and HRF. The original FIVES results below are the reference measurements.
+## Seed 42 results from Modal
+
+[Full analysis and data](results/seed42/README.md) · [Skip ablation](notebooks/skip-ablation-results.ipynb) · [Resolution control](notebooks/resolution-sensitivity.ipynb) · [External evaluation](notebooks/external-generalization.ipynb)
+
+Eight models completed training and evaluation. Fine skips changed thin-vessel recall by **−1.64 percentage points** at the validation-Dice thresholds and **−0.05 points** at matched validation precision. RGB U-Net had the highest FIVES Dice (0.8809), just 0.07 points above RGB coarse-only. This single seed leaves the ranking uncertain.
+
+Normalizing retinal scale raised mean Dice on DRIVE from 0.5909 to 0.7849 and lowered it on HRF from 0.7789 to 0.7493. The [experiment guide](MODAL.md) explains the protocol. Seeds 43 and 44 have no completed evaluation.
+
+## Earlier FIVES reference experiments
 
 Two experiments compare vessel segmentation on the same **200 held-out FIVES entries**. The first compares a pixel classifier using ten handcrafted green-channel features with two convolutional networks trained on the green channel. The second trains the same FCN and U-Net architectures on RGB photographs.
 
