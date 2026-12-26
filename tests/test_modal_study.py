@@ -11,6 +11,20 @@ from vessels.study import job_id, jobs
 
 
 class OrchestrationTests(TestCase):
+    def test_batch_override_is_benchmark_only(self):
+        with (
+            patch.object(runner, "coordinate") as coordinator,
+            patch.object(runner, "benchmark_run") as benchmark,
+        ):
+            for args in (
+                {"full": True, "benchmark_batch": 8},
+                {"benchmark": True, "benchmark_batch": 0},
+            ):
+                with self.assertRaises(ValueError):
+                    runner.main(**args)
+            coordinator.remote.assert_not_called()
+            benchmark.remote.assert_not_called()
+
     def test_completed_and_partial_runs(self):
         with (
             TemporaryDirectory() as tmp,

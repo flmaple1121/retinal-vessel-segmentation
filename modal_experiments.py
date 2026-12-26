@@ -258,7 +258,7 @@ def collect(smoke):
     timeout=3600,
     retries=1,
 )
-def benchmark_run(run_id):
+def benchmark_run(run_id, batch_size):
     import time
 
     import torch
@@ -276,6 +276,9 @@ def benchmark_run(run_id):
     work = extract_once("fives")
     sets = data.manifest(work / "fives")
     cfg = dict(train.config(), rgb=True, epochs=2)
+    if batch_size is not None:
+        cfg["batch"] = batch_size
+    print("Benchmark batch", cfg["batch"], "LR", cfg["lr"], flush=True)
     report = {
         "gpu": gpu,
         "config": cfg,
@@ -308,7 +311,12 @@ def main(
     full: bool = False,
     summary_only: bool = False,
     benchmark: bool = False,
+    benchmark_batch: int | None = None,
 ):
+    if benchmark_batch is not None and (not benchmark or benchmark_batch < 1):
+        raise ValueError(
+            "--benchmark-batch requires --benchmark and a positive integer"
+        )
     if sum((prepare_data, smoke_test, full, summary_only, benchmark)) != 1:
         raise ValueError(
             "Choose exactly one: --prepare-data, --smoke-test, --full, --summary-only, --benchmark"
@@ -316,7 +324,7 @@ def main(
     if benchmark:
         from uuid import uuid4
 
-        report = benchmark_run.remote(uuid4().hex)
+        report = benchmark_run.remote(uuid4().hex, benchmark_batch)
         dest = Path("outputs/benchmarks") / report["run_id"]
         dest.mkdir(parents=True, exist_ok=True)
         (dest / "metrics.json").write_text(json.dumps(report, indent=2))

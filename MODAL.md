@@ -49,7 +49,13 @@ The first smoke job trains the green fine-skip model at width four for one epoch
 modal run modal_experiments.py --benchmark
 ```
 
-This command uses one A10, four CPU cores and 16 GiB of host RAM. It trains RGB U-Net for two complete epochs at the configured batch size and learning rate on the pinned training and validation splits. No test images are scored. A new ID keeps the benchmark under `benchmarks/<id>` on the Volume and `outputs/benchmarks/<id>/metrics.json` locally. The benchmark writes its timed checkpoints locally before copying them to the Volume. Full training writes directly to the isolated Volume checkpoint directories for recovery.
+To repeat the two-epoch comparison at batch size 8, run the following separately. The override applies only to the benchmark and leaves the configured learning rate and full-run batch size unchanged.
+
+```powershell
+modal run modal_experiments.py --benchmark --benchmark-batch 8
+```
+
+Each command uses one A10, four CPU cores and 16 GiB of host RAM. It trains RGB U-Net on the pinned training and validation splits. No test images are scored. A new ID keeps the benchmark under `benchmarks/<id>` on the Volume and `outputs/benchmarks/<id>/metrics.json` locally. The benchmark writes its timed checkpoints locally before copying them to the Volume. Full training writes directly to the isolated Volume checkpoint directories for recovery.
 
 Each container unpacks FIVES once under `/tmp`. For each training job, four decoder threads load only the training and validation images and masks into host memory. Green runs retain a single image channel. Training statistics come from the training field pixels only. Two persistent DataLoader workers share the read-only cache, with pinned batches and two prefetched batches per worker. The original seed determines the same crops and flips. Scaling, normalization and aligned flips run on CUDA.
 
@@ -67,6 +73,25 @@ The reported loader wait includes crop planning and time waiting for prefetched 
 | 2 | 0.38 s | 89.72 s | 48.22 s | 0.09 s | 138.41 s | 88.1% | 1.66 GiB |
 
 At the measured A10 rates, the requested resources cost $1.3072 per worker-hour ($0.99 GPU, $0.1892 CPU and $0.128 memory). Applying the 306.29-second benchmark plus 28 more epochs at 138.41 seconds to all 24 jobs gives **27.88 worker-hours and $36.44**. Eight continuously occupied workers would take about 3.48 hours. This is a training and validation estimate from one configuration, before calibration, final testing, storage, transfers, retries, extra Volume latency and coordinator overhead. Other models, L4 assignments, previously saved progress and early stopping will change actual costs.
+
+### Batch size comparison
+
+The [batch 8 run](results/modal-a10-batch8.json) used the same A10 resource request, RGB U-Net, seed 42, data split, 1,916 patches per epoch and learning rate 0.001 as [batch 2](results/modal-a10-benchmark.json). The only configuration difference was the optimizer batch size.
+
+| Measurement | Batch 2 | Batch 8 |
+|---|---:|---:|
+| Updates per epoch | 958 | 240 |
+| Epoch 1 / epoch 2 (s) | 140.86 / 138.41 | 151.25 / 125.08 |
+| Mean seconds per epoch | 139.63 | 138.17 |
+| Time-weighted GPU utilization across epochs | 87.2% | 80.2% |
+| Epoch 2 GPU utilization | 88.1% | 88.4% |
+| Peak allocated / reserved VRAM (GiB) | 1.77 / 2.37 | 6.95 / 7.02 |
+| Validation Dice after epoch 1 | 0.6378 | 0.4983 |
+| Validation Dice after epoch 2 | 0.7007 | 0.6623 |
+| Projected worker-hours for 24 × 30 epochs | 27.88 | 25.37 |
+| Projected cost at $1.3072 per worker-hour | $36.44 | $33.16 |
+
+Batch 8 took 9.6% less time in epoch 2. Its training steps took 76.77 seconds versus 89.72 seconds, while validation took about 48 seconds in both runs. The projection uses each measured two-epoch total including setup plus 28 repeats of its second epoch. With one seed and only one warm epoch, the projected $3.28 saving is uncertain. Batch 8 finished 3.84 Dice percentage points behind after two epochs and made fewer optimizer updates. These measurements do not establish which batch size will give higher final Dice. The full-run default remains 2.
 
 ## Resource estimate
 

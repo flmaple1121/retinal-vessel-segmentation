@@ -1,0 +1,67 @@
+{
+  "gpu": "NVIDIA A10",
+  "config": {
+    "seed": 42,
+    "patch": 512,
+    "stride": 384,
+    "patches_per_image": 4,
+    "batch": 8,
+    "width": 32,
+    "pixel_batch": 4096,
+    "sample_fraction": 0.05,
+    "filter_scale": 3.4,
+    "epochs": 2,
+    "patience": 5,
+    "lr": 0.001,
+    "thresholds": [
+      0.01,
+      0.99,
+      0.01
+    ],
+    "smoke": false,
+    "rgb": true
+  },
+  "model": "unet",
+  "run_id": "d01d0bcee27045699270ea1d6522b26f",
+  "setup_seconds": 2.413294048,
+  "epochs": [
+    {
+      "epoch": 1,
+      "batches": 240,
+      "seconds": 151.248005063,
+      "loader_wait": 0.5777100039998864,
+      "step_wall": 97.42933424900012,
+      "validation": 53.128189306999985,
+      "checkpoint": 0.11277150300000471,
+      "allocated_gib": 6.951105117797852,
+      "reserved_gib": 7.0234375,
+      "loss": 0.9306832020481427,
+      "dice": 0.4983295465495195,
+      "threshold": 0.46000000834465027,
+      "utilization": 73.41059602649007,
+      "train_utilization": 64.31632653061224,
+      "validation_utilization": 90.22641509433963
+    },
+    {
+      "epoch": 2,
+      "batches": 240,
+      "seconds": 125.08321796199999,
+      "loader_wait": 0.278471326000016,
+      "step_wall": 76.77387765099999,
+      "validation": 47.93251800500002,
+      "checkpoint": 0.09835097999996378,
+      "allocated_gib": 6.324750900268555,
+      "reserved_gib": 6.71875,
+      "loss": 0.6910663612186909,
+      "dice": 0.6623074272657908,
+      "threshold": 0.23000000417232513,
+      "utilization": 88.44,
+      "train_utilization": 81.37662337662337,
+      "validation_utilization": 99.77083333333333
+    }
+  ],
+  "capacity_gib": 22.07928466796875,
+  "cache_seconds": 22.596274768999997,
+  "cache_gib": 11.6796875,
+  "total_seconds": 303.03386417800004
+}
