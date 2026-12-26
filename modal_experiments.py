@@ -1,6 +1,7 @@
 """Launch from the project root. Only the explicit --full command schedules the matrix."""
 
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -13,6 +14,9 @@ volume = modal.Volume.from_name("retinal-skip-study-v1", create_if_missing=True)
 ROOT = Path("/study")
 MOUNTS = {str(ROOT): volume}
 DATA = ROOT / "datasets"
+MAX_CONTAINERS = int(os.environ.get("RETINAL_MAX_CONTAINERS", "8"))
+if MAX_CONTAINERS < 1:
+    raise ValueError("RETINAL_MAX_CONTAINERS must be positive")
 BASE = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("libarchive-tools", "libglib2.0-0")
@@ -112,18 +116,32 @@ def extract_once(dataset):
 @app.function(
     image=gpu_image,
     volumes=MOUNTS,
-    gpu="L4",
-    max_containers=8,
+    gpu=["L4", "A10"],
+    max_containers=MAX_CONTAINERS,
     scaledown_window=2,
     timeout=86400,
     retries=1,
-    cpu=1,
-    memory=4096,
 )
 def worker(job, smoke, match):
     import time
 
     import torch
+
+    if torch.cuda.device_count() != 1:
+        raise RuntimeError("Expected one GPU")
+    gpu = torch.cuda.get_device_name(0)
+    print("Assigned GPU:", gpu, flush=True)
+    tf32 = torch.cuda.get_device_capability(0)[0] >= 8
+    torch.backends.cuda.matmul.allow_tf32 = tf32
+    torch.backends.cudnn.allow_tf32 = tf32
+    # The existing CUDA training loop uses GradScaler for mixed precision.
+    dtype = (
+        torch.bfloat16
+        if torch.cuda.is_bf16_supported(including_emulation=False)
+        else torch.float16
+    )
+    torch.set_autocast_dtype("cuda", dtype)
+    print("TF32:", tf32, "AMP:", dtype, flush=True)
 
     from vessels.study import execute, job_id
 
@@ -136,12 +154,6 @@ def worker(job, smoke, match):
     if marker.exists():
         print("Already completed", flush=True)
         return json.loads(marker.read_text())
-    if torch.cuda.device_count() != 1:
-        raise RuntimeError("Expected one GPU")
-    torch.backends.cuda.matmul.allow_tf32 = True
-    torch.backends.cudnn.allow_tf32 = True
-    if torch.cuda.is_bf16_supported():
-        torch.set_autocast_dtype("cuda", torch.bfloat16)
     torch.set_num_threads(2)
     ref = json.loads((DATA / "reference.json").read_text())
     work = extract_once("fives")
@@ -151,7 +163,7 @@ def worker(job, smoke, match):
     result = execute(job, smoke, work, output, ref, match)
     result.update(
         seconds=time.monotonic() - start,
-        gpu=torch.cuda.get_device_name(),
+        gpu=gpu,
         dtype=str(torch.get_autocast_dtype("cuda")),
         job=job_id(job),
     )

@@ -52,17 +52,17 @@ modal billing rates
 modal billing summary
 ```
 
-At the rates observed during setup, one L4 costs $0.74 per hour, one CPU core $0.0473 and 4 GiB $0.032. That totals about $0.82 per active worker-hour or $6.55 per hour with eight workers running continuously. If each of the 24 jobs takes one hour across training and evaluation, the workers would cost about $19.66. Two hours each would cost about $39.33. These scenarios exclude coordinator time, setup, retries, storage and transfer. A one-epoch smoke run uses a much smaller network and cannot predict full training duration.
+At the rates observed during setup, one L4 costs $0.74 per hour and an A10 costs $0.99 per hour. Eight continuously active workers cost $5.92–$7.92 per hour for GPUs alone. CPU, memory, storage, retries and transfer are additional. A smoke run uses a much smaller network and cannot predict full training duration.
 
 ## Full run requires separate confirmation
 
-After reviewing the smoke results, GPU availability and cost, obtain confirmation before running the following command.
+After reviewing the smoke results, GPU availability and cost, obtain confirmation before running the following command. The default cap is eight workers. To limit a new launch to four, set `$env:RETINAL_MAX_CONTAINERS = "4"` in PowerShell before launch. Restore the default with `Remove-Item Env:RETINAL_MAX_CONTAINERS`. Check for active apps first with `modal app list`.
 
 ```powershell
 modal run --detach modal_experiments.py --full
 ```
 
-A remote CPU coordinator submits one job per model and seed using starmap. Up to eight single-L4 workers run concurrently subject to capacity. Each worker requests one CPU core and 4 GiB, has a 24-hour timeout, one retry and a two-second scale-down window. No region is pinned. Workers enable TF32 and select BF16 autocast on supported GPUs. Each container extracts required archives into local temporary storage once.
+A remote CPU coordinator submits one job per model and seed using starmap. Each worker requests a single GPU, preferring L4 with A10 as the fallback. No region, cloud, CPU or memory reservation constrains GPU placement. The worker timeout is 24 hours with one retry and a two-second scale-down window. Workers log their GPU, use TF32 and native BF16 where supported, and otherwise use FP16 with the existing training scaler. Each container extracts required archives into local temporary storage once.
 
 Training and evaluation are separate stages. The coordinator computes one validation precision target after all training jobs finish. The Volume path is `experiments/{smoke|full}/{green|rgb}/{model}/{seed}/`. The trainer saves best and latest checkpoints. An interrupted training job resumes from the latest persisted epoch. Each stage atomically writes its own JSON completion marker last and commits the Volume. Restart the same command after an interruption. Do not start overlapping coordinators for the same study. Use a fresh Volume name for changed data, training settings or protocol.
 
