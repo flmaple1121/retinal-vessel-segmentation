@@ -4,7 +4,7 @@ Two experiments compare vessel segmentation on the same **200 held-out FIVES ent
 
 **RGB FCN achieved the highest mean Dice (0.8784)** and recovered the largest fraction of annotated vessel pixels. **RGB U-Net achieved the highest precision (0.8975)**. The Dice gap between them was only 0.18 percentage points.
 
-[Results](#test-results) · [Visual comparisons](#visual-comparisons) · [Reproduce the experiments](#reproduce-the-experiments) · [Methods](#methods) · [Training losses](#training-losses) · [Verification](VERIFICATION.md)
+[Results](#test-results) · [Comparison with six FIVES studies](results/literature.md) · [Visual comparisons](#visual-comparisons) · [Reproduce the experiments](#reproduce-the-experiments) · [Methods](#methods) · [Training losses](#training-losses) · [Verification](VERIFICATION.md)
 
 | Experiment | Training notebook | Completed run | Analysis | Scores |
 | --- | --- | --- | --- | --- |
