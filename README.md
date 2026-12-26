@@ -1,5 +1,7 @@
 # Retinal vessel segmentation on FIVES
 
+The [Modal experiment guide](MODAL.md) covers the 24-run skip ablation, resolution control, and external evaluation on DRIVE and HRF. The original FIVES results below are the reference measurements.
+
 Two experiments compare vessel segmentation on the same **200 held-out FIVES entries**. The first compares a pixel classifier using ten handcrafted green-channel features with two convolutional networks trained on the green channel. The second trains the same FCN and U-Net architectures on RGB photographs.
 
 **RGB FCN achieved the highest mean Dice (0.8784)** and recovered the largest fraction of annotated vessel pixels. **RGB U-Net achieved the highest precision (0.8975)**. The Dice gap between them was only 0.18 percentage points.

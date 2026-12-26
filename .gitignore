@@ -18,3 +18,4 @@ fives-runs/
 /notebooks/fives with results.ipynb
 /notebooks/fives-rgb with results.ipynb
 /fives-rgb/
+.venv-modal/

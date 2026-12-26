@@ -1,0 +1,246 @@
+"""Launch from the project root. Only the explicit --full command schedules the matrix."""
+
+import json
+import shutil
+import tempfile
+from pathlib import Path, PurePosixPath
+from zipfile import ZipFile
+
+import modal
+
+app = modal.App("retinal-skip-study")
+volume = modal.Volume.from_name("retinal-skip-study-v1", create_if_missing=True)
+ROOT = Path("/study")
+MOUNTS = {str(ROOT): volume}
+DATA = ROOT / "datasets"
+BASE = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("libarchive-tools", "libglib2.0-0")
+    .pip_install(
+        "numpy==1.26.4",
+        "opencv-python-headless==4.9.0.80",
+        "scipy==1.15.3",
+        "scikit-image==0.25.2",
+        "pillow==11.3.0",
+        "requests==2.32.5",
+        "pyyaml==6.0.3",
+        "matplotlib==3.8.4",
+    )
+)
+
+
+def sources(base):
+    return (
+        base.add_local_python_source("vessels")
+        .add_local_file("configs/fives.yaml", "/root/configs/fives.yaml")
+        .add_local_file("splits/fives.csv", "/root/splits/fives.csv")
+    )
+
+
+cpu = sources(BASE)
+gpu_image = sources(BASE.pip_install("torch==2.8.0"))
+
+
+@app.function(image=cpu, volumes=MOUNTS, cpu=4, memory=8192, timeout=7200, retries=1)
+def prepare_inputs():
+    from vessels.study_data import prepare
+
+    ready = DATA / "reference.json"
+    if ready.exists():
+        return json.loads(ready.read_text())
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        ref = prepare(folder, DATA / "drive.zip", DATA / "hrf.zip")
+        shutil.copyfile(folder / "fives.zip", DATA / "fives.zip")
+        shutil.copyfile(folder / "reference.json", ready)
+        volume.commit()
+        return ref
+
+
+def upload_inputs(drive_dir):
+    import hashlib
+
+    import requests
+
+    from vessels.study_data import pack_drive
+
+    cache = Path("data/external")
+    cache.mkdir(parents=True, exist_ok=True)
+    drive, hrf = cache / "drive.zip", cache / "hrf.zip"
+    existing = {p.path.lstrip("/") for p in volume.listdir("/", recursive=True)}
+    if "datasets/reference.json" in existing:
+        return
+    if "datasets/drive.zip" not in existing and not drive.exists():
+        if not drive_dir:
+            raise ValueError(
+                "Supply --drive-dir pointing to the DRIVE directory containing training/"
+            )
+        pack_drive(Path(drive_dir), drive)
+    if "datasets/hrf.zip" not in existing:
+        if not hrf.exists():
+            url = "https://www5.cs.fau.de/fileadmin/research/datasets/fundus-images/all.zip"
+            response = requests.get(url, timeout=120)
+            response.raise_for_status()
+            hrf.write_bytes(response.content)
+        if (
+            hashlib.sha256(hrf.read_bytes()).hexdigest()
+            != "a914d02cda161b7f33f25d0397c276d50e9a6cbc705e9b364a54f0adafed57e4"
+        ):
+            raise ValueError("Unexpected HRF archive")
+    with volume.batch_upload() as batch:
+        for path in (drive, hrf):
+            if f"datasets/{path.name}" not in existing:
+                batch.put_file(path, f"/datasets/{path.name}")
+
+
+def run_root(smoke):
+    return ROOT / "experiments" / ("smoke" if smoke else "full")
+
+
+def extract_once(dataset):
+    work = Path("/tmp/retinal")
+    dest = work / dataset
+    if not dest.exists():
+        work.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            with ZipFile(DATA / f"{dataset}.zip") as archive:
+                archive.extractall(tmp)
+            Path(tmp).rename(dest)
+    return work
+
+
+@app.function(
+    image=gpu_image,
+    volumes=MOUNTS,
+    gpu="L4",
+    max_containers=8,
+    scaledown_window=2,
+    timeout=86400,
+    retries=1,
+    cpu=1,
+    memory=4096,
+)
+def worker(job, smoke, match):
+    import time
+
+    import torch
+
+    from vessels.study import execute, job_id
+
+    volume.reload()
+    start = time.monotonic()
+    stage = "training" if match is None else "evaluation"
+    output = run_root(smoke) / job_id(job)
+    marker = output / f"{stage}.json"
+    print(stage, job_id(job), flush=True)
+    if marker.exists():
+        print("Already completed", flush=True)
+        return json.loads(marker.read_text())
+    if torch.cuda.device_count() != 1:
+        raise RuntimeError("Expected one GPU")
+    torch.backends.cuda.matmul.allow_tf32 = True
+    torch.backends.cudnn.allow_tf32 = True
+    if torch.cuda.is_bf16_supported():
+        torch.set_autocast_dtype("cuda", torch.bfloat16)
+    torch.set_num_threads(2)
+    ref = json.loads((DATA / "reference.json").read_text())
+    work = extract_once("fives")
+    if match is not None:
+        for ds in ("hrf", "drive"):
+            extract_once(ds)
+    result = execute(job, smoke, work, output, ref, match)
+    result.update(
+        seconds=time.monotonic() - start,
+        gpu=torch.cuda.get_device_name(),
+        dtype=str(torch.get_autocast_dtype("cuda")),
+        job=job_id(job),
+    )
+    tmp = marker.with_suffix(".tmp")
+    tmp.write_text(json.dumps(result, allow_nan=False))
+    tmp.replace(marker)
+    volume.commit()
+    print(
+        "Completed",
+        stage,
+        result["job"],
+        result["gpu"],
+        result["dtype"],
+        result["seconds"],
+        flush=True,
+    )
+    return result
+
+
+@app.function(image=gpu_image, volumes=MOUNTS, timeout=86400, retries=1)
+def coordinate(smoke):
+    from vessels.study import job_id, jobs, match_precision
+
+    volume.reload()
+    if not (DATA / "reference.json").exists():
+        raise RuntimeError("Run --prepare-data first")
+    tasks = jobs(smoke)
+
+    def stage(name, matches):
+        volume.reload()
+        todo = []
+        completed = {}
+        for job, match in zip(tasks, matches, strict=True):
+            path = run_root(smoke) / job_id(job) / f"{name}.json"
+            if path.exists():
+                completed[job_id(job)] = json.loads(path.read_text())
+            else:
+                todo.append((job, smoke, match))
+        print(name, len(todo), "pending,", len(completed), "skipped", flush=True)
+        if todo:
+            for row in worker.starmap(todo, order_outputs=False):
+                completed[row["job"]] = row
+        return [completed[job_id(t)] for t in tasks]
+
+    trained = stage("training", [None] * len(tasks))
+    stage("evaluation", match_precision(trained))
+
+
+def collect(smoke):
+    from vessels.analysis import summarize
+    from vessels.study import job_id, jobs
+
+    dest = Path("outputs") / ("smoke" if smoke else "full")
+    dest.mkdir(parents=True, exist_ok=True)
+    root = PurePosixPath(run_root(smoke).relative_to(ROOT).as_posix())
+    paths = {p.path.lstrip("/") for p in volume.listdir(str(root), recursive=True)}
+
+    def fetch(remote, target):
+        with target.open("wb") as stream:
+            volume.read_file_into_fileobj(str(remote), stream)
+
+    fetch("datasets/reference.json", dest / "reference.json")
+    for job in jobs(smoke):
+        key = job_id(job)
+        if str(root / key / "evaluation.json") not in paths:
+            raise RuntimeError(f"Incomplete evaluation: {key}")
+        out = dest / key
+        out.mkdir(parents=True, exist_ok=True)
+        for file in ("scores.csv", "examples.zip", "training.json", "evaluation.json"):
+            fetch(root / key / file, out / file)
+    summarize(dest, smoke)
+
+
+@app.local_entrypoint()
+def main(
+    prepare_data: bool = False,
+    drive_dir: str = "",
+    smoke_test: bool = False,
+    full: bool = False,
+    summary_only: bool = False,
+):
+    if sum((prepare_data, smoke_test, full, summary_only)) != 1:
+        raise ValueError(
+            "Choose exactly one: --prepare-data, --smoke-test, --full, --summary-only"
+        )
+    if prepare_data:
+        upload_inputs(drive_dir)
+        print(prepare_inputs.remote())
+        return
+    if not summary_only:
+        coordinate.remote(smoke_test)
+    collect(smoke_test)
