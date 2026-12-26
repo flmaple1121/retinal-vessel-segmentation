@@ -104,7 +104,26 @@ modal billing summary
 
 At the rates observed during setup, one L4 costs $0.74 per hour and an A10 costs $0.99 per hour. Eight continuously active workers cost $5.92–$7.92 per hour for GPUs alone. CPU, memory, storage, retries and transfer are additional. A smoke run uses a much smaller network and cannot predict full training duration.
 
-## Full run requires separate confirmation
+## Run only the first seed
+
+The original green and RGB studies both used seed 42. To run only that seed across both inputs and all four architectures, use the following command after checking for an existing coordinator.
+
+```powershell
+modal app list
+modal run --detach modal_experiments.py --full --first-seed-only
+```
+
+This selection resumes matching checkpoints and starts any missing configurations. It never schedules seeds 43 or 44. Training checkpoints and completed training records stay in their original directories. The common precision target is fitted on these eight validation curves. Their evaluation artifacts live in a separate `seed42-evaluation` subdirectory so a later three-seed comparison can recalibrate across all 24 curves.
+
+The entrypoint collects 6,360 probability-map summaries and 12,720 score rows under `outputs/seed42`. If the local client disconnects, retrieve the completed results without scheduling GPU jobs.
+
+```powershell
+modal run modal_experiments.py --summary-only --first-seed-only
+```
+
+The analysis notebooks display the included seeds. They use seed 42 when the full three-seed results are unavailable. A single seed cannot establish variation across training seeds.
+
+## Three-seed run requires separate confirmation
 
 After reviewing the smoke results, GPU availability and cost, obtain confirmation before running the following command. The default cap is eight workers. To limit a new launch to four, set `$env:RETINAL_MAX_CONTAINERS = "4"` in PowerShell before launch. Restore the default with `Remove-Item Env:RETINAL_MAX_CONTAINERS`. Check for active apps first with `modal app list`.
 

@@ -185,6 +185,10 @@ def train(
         ]
     pipeline = None
     if accelerated:
+        print(
+            f"{folder}: {'resumed' if history else 'fresh'} at epoch {len(history) + 1}, batch={cfg['batch']}, lr={cfg['lr']}",
+            flush=True,
+        )
         if stale >= cfg["patience"] or len(history) >= cfg["epochs"]:
             return history
         pipeline = Pipeline(pairs, val, cfg, stats)

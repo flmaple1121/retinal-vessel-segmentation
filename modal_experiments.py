@@ -147,7 +147,7 @@ def extract_once(dataset):
     timeout=86400,
     retries=1,
 )
-def worker(job, smoke, match):
+def worker(job, smoke, match, first_seed_only=False):
     import time
 
     import torch
@@ -159,7 +159,11 @@ def worker(job, smoke, match):
     volume.reload()
     start = time.monotonic()
     stage = "training" if match is None else "evaluation"
-    output = run_root(smoke) / job_id(job)
+    checkpoint_root = run_root(smoke) / job_id(job)
+    output = checkpoint_root
+    if first_seed_only and match is not None:
+        output = checkpoint_root / "seed42-evaluation"
+        output.mkdir(exist_ok=True)
     marker = output / f"{stage}.json"
     print(stage, job_id(job), flush=True)
     if marker.exists():
@@ -170,7 +174,9 @@ def worker(job, smoke, match):
     if match is not None:
         for ds in ("hrf", "drive"):
             extract_once(ds)
-    result = execute(job, smoke, work, output, ref, match)
+    result = execute(
+        job, smoke, work, output, ref, match, checkpoint_root=checkpoint_root
+    )
     result.update(
         seconds=time.monotonic() - start,
         gpu=gpu,
@@ -194,24 +200,28 @@ def worker(job, smoke, match):
 
 
 @app.function(image=gpu_image, volumes=MOUNTS, timeout=86400, retries=1)
-def coordinate(smoke):
+def coordinate(smoke, first_seed_only=False):
     from vessels.study import job_id, jobs, match_precision
 
     volume.reload()
     if not (DATA / "reference.json").exists():
         raise RuntimeError("Run --prepare-data first")
-    tasks = jobs(smoke)
+    tasks = jobs(smoke, first_seed_only)
+    print("Selected runs:", [job_id(t) for t in tasks], flush=True)
 
     def stage(name, matches):
         volume.reload()
         todo = []
         completed = {}
         for job, match in zip(tasks, matches, strict=True):
-            path = run_root(smoke) / job_id(job) / f"{name}.json"
+            directory = run_root(smoke) / job_id(job)
+            if first_seed_only and match is not None:
+                directory /= "seed42-evaluation"
+            path = directory / f"{name}.json"
             if path.exists():
                 completed[job_id(job)] = json.loads(path.read_text())
             else:
-                todo.append((job, smoke, match))
+                todo.append((job, smoke, match, first_seed_only))
         print(name, len(todo), "pending,", len(completed), "skipped", flush=True)
         if todo:
             for row in worker.starmap(todo, order_outputs=False):
@@ -222,11 +232,13 @@ def coordinate(smoke):
     stage("evaluation", match_precision(trained))
 
 
-def collect(smoke):
+def collect(smoke, first_seed_only=False):
     from vessels.analysis import summarize
     from vessels.study import job_id, jobs
 
-    dest = Path("outputs") / ("smoke" if smoke else "full")
+    dest = Path("outputs") / (
+        "seed42" if first_seed_only else "smoke" if smoke else "full"
+    )
     dest.mkdir(parents=True, exist_ok=True)
     root = PurePosixPath(run_root(smoke).relative_to(ROOT).as_posix())
     paths = {p.path.lstrip("/") for p in volume.listdir(str(root), recursive=True)}
@@ -236,15 +248,19 @@ def collect(smoke):
             volume.read_file_into_fileobj(str(remote), stream)
 
     fetch("datasets/reference.json", dest / "reference.json")
-    for job in jobs(smoke):
+    for job in jobs(smoke, first_seed_only):
         key = job_id(job)
-        if str(root / key / "evaluation.json") not in paths:
+        evaluation = root / key
+        if first_seed_only:
+            evaluation /= "seed42-evaluation"
+        if str(evaluation / "evaluation.json") not in paths:
             raise RuntimeError(f"Incomplete evaluation: {key}")
         out = dest / key
         out.mkdir(parents=True, exist_ok=True)
-        for file in ("scores.csv", "examples.zip", "training.json", "evaluation.json"):
-            fetch(root / key / file, out / file)
-    summarize(dest, smoke)
+        fetch(root / key / "training.json", out / "training.json")
+        for file in ("scores.csv", "examples.zip", "evaluation.json"):
+            fetch(evaluation / file, out / file)
+    summarize(dest, smoke, first_seed_only)
 
 
 @app.function(
@@ -312,7 +328,10 @@ def main(
     summary_only: bool = False,
     benchmark: bool = False,
     benchmark_batch: int | None = None,
+    first_seed_only: bool = False,
 ):
+    if first_seed_only and not (full or summary_only):
+        raise ValueError("--first-seed-only requires --full or --summary-only")
     if benchmark_batch is not None and (not benchmark or benchmark_batch < 1):
         raise ValueError(
             "--benchmark-batch requires --benchmark and a positive integer"
@@ -335,5 +354,5 @@ def main(
         print(prepare_inputs.remote())
         return
     if not summary_only:
-        coordinate.remote(smoke_test)
-    collect(smoke_test)
+        coordinate.remote(smoke_test, first_seed_only)
+    collect(smoke_test, first_seed_only)

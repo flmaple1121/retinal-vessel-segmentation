@@ -75,10 +75,10 @@ def check_rows(frame, smoke):
         raise ValueError("Unexpected dataset")
 
 
-def summarize(dest, smoke=False):
+def summarize(dest, smoke=False, first_seed_only=False):
     dest = Path(dest)
     frames, runs = [], []
-    for job in jobs(smoke):
+    for job in jobs(smoke, first_seed_only):
         key = job_id(job)
         folder = dest / key
         df = pd.read_csv(folder / "scores.csv")

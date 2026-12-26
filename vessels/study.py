@@ -14,14 +14,14 @@ from .models import SKIPS, build
 from .study_data import diameter, external_pairs, read_external, widths
 
 
-def jobs(smoke):
+def jobs(smoke, first_seed_only=False):
     if smoke:
         return [("fine", False, 42)]
     return [
         (name, rgb, seed)
         for name in SKIPS
         for rgb in (False, True)
-        for seed in (42, 43, 44)
+        for seed in ((42,) if first_seed_only else (42, 43, 44))
     ]
 
 
@@ -203,11 +203,13 @@ def evaluate(model, state, sets, work, ref, match, output):
                             )
 
 
-def execute(job, smoke, work, output, ref, match=None, device="cuda"):
+def execute(
+    job, smoke, work, output, ref, match=None, device="cuda", *, checkpoint_root=None
+):
     name, rgb, seed = job
     cfg = dict(train.config(smoke), rgb=rgb, seed=seed)
     sets = data.usable(data.manifest(work / "fives"))
-    folder = output / ("smoke" if smoke else "full") / name
+    folder = (checkpoint_root or output) / ("smoke" if smoke else "full") / name
     if match is None:
         history = train.train(name, sets, cfg, output, accelerated=device == "cuda")
         model, state = load_best(folder, name, cfg, device)

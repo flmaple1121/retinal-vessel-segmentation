@@ -39,8 +39,12 @@ class OrchestrationTests(TestCase):
             def mapped(todo, order_outputs):
                 self.assertFalse(order_outputs)
                 calls.append(len(todo))
-                for job, smoke, match in reversed(todo):
+                for job, smoke, match, first_seed_only in reversed(todo):
+                    if first_seed_only:
+                        self.assertEqual(job[2], 42)
                     out = runner.run_root(smoke) / job_id(job)
+                    if first_seed_only and match is not None:
+                        out /= "seed42-evaluation"
                     out.mkdir(parents=True, exist_ok=True)
                     if match is None:
                         record = {
@@ -59,13 +63,18 @@ class OrchestrationTests(TestCase):
                     yield record
 
             worker.starmap.side_effect = mapped
+            runner.coordinate.local(False, True)
+            self.assertEqual(calls, [8, 8])
+            runner.coordinate.local(False, True)
+            self.assertEqual(calls, [8, 8])
+            calls.clear()
             runner.coordinate.local(False)
-            self.assertEqual(calls, [24, 24])
+            self.assertEqual(calls, [16, 24])
             runner.coordinate.local(False)
-            self.assertEqual(calls, [24, 24])
+            self.assertEqual(calls, [16, 24])
             (
                 runner.run_root(False) / job_id(jobs(False)[0]) / "evaluation.json"
             ).unlink()
             runner.coordinate.local(False)
-            self.assertEqual(calls, [24, 24, 1])
+            self.assertEqual(calls, [16, 24, 1])
             self.assertNotEqual(runner.run_root(False), runner.run_root(True))
