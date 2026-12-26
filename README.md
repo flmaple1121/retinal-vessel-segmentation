@@ -6,7 +6,23 @@
 
 Eight models completed training and evaluation. Fine skips changed thin-vessel recall by **−1.64 percentage points** at the validation-Dice thresholds and **−0.05 points** at matched validation precision. RGB U-Net had the highest FIVES Dice (0.8809), just 0.07 points above RGB coarse-only. This single seed leaves the ranking uncertain.
 
-Normalizing retinal scale raised mean Dice on DRIVE from 0.5909 to 0.7849 and lowered it on HRF from 0.7789 to 0.7493. The [experiment guide](MODAL.md) explains the protocol. Seeds 43 and 44 have no completed evaluation.
+### Which features bypass the bottleneck?
+
+A skip connection passes encoder features directly to the decoder at the same resolution. The decoder concatenates these features with its upsampled features. We tested the two higher-resolution skips (S1–S2) and the two lower-resolution skips (S3–S4) separately and together.
+
+![FCN, fine-only, coarse-only and U-Net architectures with their active skip connections](results/seed42/architectures.png)
+
+### How image scale affects transfer
+
+Each row uses the same eight trained models. We threshold the final probability map on the original image grid. Scores are mean Dice at the thresholds chosen on FIVES validation images.
+
+| Strategy | Prediction method | DRIVE | HRF |
+|---|---|---:|---:|
+| Native | Predict at the photograph’s original resolution. | 0.5909 | **0.7789** |
+| Normalized | Match the retinal field diameter to the FIVES training median, predict, then resize the probability map back. | **0.7849** | 0.7493 |
+| Fusion | Average native and normalized probabilities pixel by pixel with equal weights. | 0.7540 | 0.7709 |
+
+Normalization enlarged DRIVE images and improved Dice. It shrank HRF images and reduced Dice. Fusion fell between the two on both datasets. See the [scale calculation and FIVES control](results/seed42/README.md#resolution-loss-and-transfer) and [experiment guide](MODAL.md). Seeds 43 and 44 have no completed evaluation.
 
 ## Earlier FIVES reference experiments
 

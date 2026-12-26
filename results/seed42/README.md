@@ -4,6 +4,20 @@
 
 [Skip analysis](../../notebooks/skip-ablation-results.ipynb) · [Resolution control](../../notebooks/resolution-sensitivity.ipynb) · [External evaluation](../../notebooks/external-generalization.ipynb) · [Per-image scores](per_image.csv) · [Paired comparisons](contrasts.csv)
 
+## How to read the four architectures
+
+Follow the gray arrows from E1 down to the bottleneck and back up to D1. Each encoder stage halves the grid through pooling. The decoder upsamples back to the original tile size. A **skip connection** sends features from just before pooling directly to the decoder at the same resolution.
+
+![FCN has no skips, fine only uses S1 and S2, coarse only uses S3 and S4, and U-Net uses all four](architectures.png)
+
+For example, **S2** takes 64 channels from E2 at 256 × 256 pixels. The decoder upsamples to that grid and concatenates its 64 channels with the 64 from E2. D2 processes the resulting 128 channels and outputs 64. Without S2, D2 receives only the 64 upsampled channels.
+
+The **fine skips** carry higher-resolution features that may help locate narrow vessels. The **coarse skips** carry features computed over larger regions of the image. Comparing fine only with FCN and U-Net with coarse only tests whether the benefit of fine detail depends on that broader context.
+
+[Model implementation](../../vessels/models.py) · [Figure source](diagram.py) · Regenerate with `python -m results.seed42.diagram` from the repository root.
+
+## Paired results
+
 ![Paired effects of fine skips on FIVES and image scale on DRIVE and HRF](paired.png)
 
 Points show paired changes in percentage points (pp). Bars show 95% bootstrap intervals over photographs. “Dice” uses each model’s threshold that maximized validation Dice. “Matched” uses thresholds selected for a common validation precision.
@@ -43,7 +57,21 @@ The [earlier comparison](../rgb/README.md) found a U-Net pixel-recall advantage 
 
 ## Resolution loss and transfer
 
-All values below average the same eight models within each dataset. The FIVES control reduces detail then restores the original grid. The external test instead changes the apparent retinal scale at inference. These are different interventions.
+### Three inference strategies on DRIVE and HRF
+
+| Strategy | How we produce a vessel probability at each original pixel |
+|---|---|
+| **Native** | Run the model on overlapping 512 × 512 tiles of the original photograph. Average predictions where tiles overlap. |
+| **Normalized** | Resize the photograph to match the typical retinal field diameter in FIVES. Run the same tiled prediction, then resize the probability map back to the original grid using bilinear interpolation. |
+| **Fusion** | Give the two maps equal weight at each pixel. For example, native 0.8 and normalized 0.4 give a fused probability of 0.6. |
+
+We approximate the visible retinal field by a circle of the same area. For a field mask containing *A* pixels, its diameter is *D* = 2√(*A*/π). We multiply both image dimensions by **2,012.76 / D**, using the median diameter from 479 FIVES training photographs. This enlarges DRIVE and shrinks HRF. Matching apparent diameter cannot recover missing detail or correct for camera geometry.
+
+Each strategy uses the same checkpoint. We apply the model’s frozen FIVES threshold **after** producing the final probability map and score against the original annotations inside the field of view.
+
+### Scale results and the FIVES control
+
+The separate **FIVES control** downsamples each image to 1024 × 1024 or 512 × 512 and restores the original size **before** prediction. This tests how much losing detail matters while keeping the apparent retinal scale fixed. All values below average the same eight models within each dataset.
 
 | Dataset | Strategy | Dice | Precision | Pixel recall | Thin recall |
 |---|---|---:|---:|---:|---:|
