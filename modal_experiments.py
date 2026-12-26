@@ -42,7 +42,30 @@ def sources(base):
 
 
 cpu = sources(BASE)
-gpu_image = sources(BASE.pip_install("torch==2.8.0"))
+torch_base = BASE.pip_install("torch==2.8.0")
+gpu_image = sources(torch_base)
+
+
+def configure_gpu():
+    import torch
+
+    if torch.cuda.device_count() != 1:
+        raise RuntimeError("Expected one GPU")
+    gpu = torch.cuda.get_device_name(0)
+    print("Assigned GPU:", gpu, flush=True)
+    tf32 = torch.cuda.get_device_capability(0)[0] >= 8
+    torch.backends.cuda.matmul.allow_tf32 = tf32
+    torch.backends.cudnn.allow_tf32 = tf32
+    torch.backends.cudnn.benchmark = True
+    dtype = (
+        torch.bfloat16
+        if torch.cuda.is_bf16_supported(including_emulation=False)
+        else torch.float16
+    )
+    torch.set_autocast_dtype("cuda", dtype)
+    torch.set_num_threads(2)
+    print("TF32:", tf32, "AMP:", dtype, flush=True)
+    return gpu
 
 
 @app.function(image=cpu, volumes=MOUNTS, cpu=4, memory=8192, timeout=7200, retries=1)
@@ -117,6 +140,8 @@ def extract_once(dataset):
     image=gpu_image,
     volumes=MOUNTS,
     gpu=["L4", "A10"],
+    cpu=4.0,
+    memory=16384,
     max_containers=MAX_CONTAINERS,
     scaledown_window=2,
     timeout=86400,
@@ -127,21 +152,7 @@ def worker(job, smoke, match):
 
     import torch
 
-    if torch.cuda.device_count() != 1:
-        raise RuntimeError("Expected one GPU")
-    gpu = torch.cuda.get_device_name(0)
-    print("Assigned GPU:", gpu, flush=True)
-    tf32 = torch.cuda.get_device_capability(0)[0] >= 8
-    torch.backends.cuda.matmul.allow_tf32 = tf32
-    torch.backends.cudnn.allow_tf32 = tf32
-    # The existing CUDA training loop uses GradScaler for mixed precision.
-    dtype = (
-        torch.bfloat16
-        if torch.cuda.is_bf16_supported(including_emulation=False)
-        else torch.float16
-    )
-    torch.set_autocast_dtype("cuda", dtype)
-    print("TF32:", tf32, "AMP:", dtype, flush=True)
+    gpu = configure_gpu()
 
     from vessels.study import execute, job_id
 
@@ -154,7 +165,6 @@ def worker(job, smoke, match):
     if marker.exists():
         print("Already completed", flush=True)
         return json.loads(marker.read_text())
-    torch.set_num_threads(2)
     ref = json.loads((DATA / "reference.json").read_text())
     work = extract_once("fives")
     if match is not None:
@@ -237,6 +247,59 @@ def collect(smoke):
     summarize(dest, smoke)
 
 
+@app.function(
+    image=sources(torch_base.pip_install("nvidia-ml-py")),
+    volumes=MOUNTS,
+    gpu="A10",
+    cpu=4.0,
+    memory=16384,
+    max_containers=1,
+    scaledown_window=2,
+    timeout=3600,
+    retries=1,
+)
+def benchmark_run(run_id):
+    import time
+
+    import torch
+
+    from vessels import data, train
+    from vessels.profiling import Monitor
+
+    volume.reload()
+    folder = ROOT / "benchmarks" / run_id
+    marker = folder / "metrics.json"
+    if marker.exists():
+        return json.loads(marker.read_text())
+    start = time.perf_counter()
+    gpu = configure_gpu()
+    work = extract_once("fives")
+    sets = data.manifest(work / "fives")
+    cfg = dict(train.config(), rgb=True, epochs=2)
+    report = {
+        "gpu": gpu,
+        "config": cfg,
+        "model": "unet",
+        "run_id": run_id,
+        "setup_seconds": time.perf_counter() - start,
+        "epochs": [],
+        "capacity_gib": torch.cuda.get_device_properties(0).total_memory / 2**30,
+    }
+    # A retry starts the timed pair afresh so both epochs use a single container.
+    with tempfile.TemporaryDirectory() as tmp, Monitor() as monitor:
+        report["monitor"] = monitor
+        train.train("unet", sets, cfg, tmp, accelerated=True, profile=report)
+        del report["monitor"]
+        folder.mkdir(exist_ok=True, parents=True)
+        shutil.copytree(Path(tmp) / "full", folder / "full", dirs_exist_ok=True)
+    report["total_seconds"] = time.perf_counter() - start
+    tmp_file = marker.with_suffix(".tmp")
+    tmp_file.write_text(json.dumps(report, allow_nan=False))
+    tmp_file.replace(marker)
+    volume.commit()
+    return report
+
+
 @app.local_entrypoint()
 def main(
     prepare_data: bool = False,
@@ -244,11 +307,21 @@ def main(
     smoke_test: bool = False,
     full: bool = False,
     summary_only: bool = False,
+    benchmark: bool = False,
 ):
-    if sum((prepare_data, smoke_test, full, summary_only)) != 1:
+    if sum((prepare_data, smoke_test, full, summary_only, benchmark)) != 1:
         raise ValueError(
-            "Choose exactly one: --prepare-data, --smoke-test, --full, --summary-only"
+            "Choose exactly one: --prepare-data, --smoke-test, --full, --summary-only, --benchmark"
         )
+    if benchmark:
+        from uuid import uuid4
+
+        report = benchmark_run.remote(uuid4().hex)
+        dest = Path("outputs/benchmarks") / report["run_id"]
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / "metrics.json").write_text(json.dumps(report, indent=2))
+        print(json.dumps(report, indent=2))
+        return
     if prepare_data:
         upload_inputs(drive_dir)
         print(prepare_inputs.remote())

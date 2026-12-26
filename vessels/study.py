@@ -209,7 +209,7 @@ def execute(job, smoke, work, output, ref, match=None, device="cuda"):
     sets = data.usable(data.manifest(work / "fives"))
     folder = output / ("smoke" if smoke else "full") / name
     if match is None:
-        history = train.train(name, sets, cfg, output)
+        history = train.train(name, sets, cfg, output, accelerated=device == "cuda")
         model, state = load_best(folder, name, cfg, device)
         grid, precision, recall = calibration(
             model, name, sets["val"][:1] if smoke else sets["val"], state["stats"], cfg

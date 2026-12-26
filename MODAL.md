@@ -43,6 +43,31 @@ modal run modal_experiments.py --smoke-test
 
 The first smoke job trains the green fine-skip model at width four for one epoch on two training images and validates on one. It reloads the best checkpoint, evaluates one image per dataset and writes nine maps as 18 score rows. The second invocation should skip both completed stages. Smoke results in `outputs/smoke` check the pipeline only.
 
+## Profile two epochs independently
+
+```powershell
+modal run modal_experiments.py --benchmark
+```
+
+This command uses one A10, four CPU cores and 16 GiB of host RAM. It trains RGB U-Net for two complete epochs at the configured batch size and learning rate on the pinned training and validation splits. No test images are scored. A new ID keeps the benchmark under `benchmarks/<id>` on the Volume and `outputs/benchmarks/<id>/metrics.json` locally. The benchmark writes its timed checkpoints locally before copying them to the Volume. Full training writes directly to the isolated Volume checkpoint directories for recovery.
+
+Each container unpacks FIVES once under `/tmp`. For each training job, four decoder threads load only the training and validation images and masks into host memory. Green runs retain a single image channel. Training statistics come from the training field pixels only. Two persistent DataLoader workers share the read-only cache, with pinned batches and two prefetched batches per worker. The original seed determines the same crops and flips. Scaling, normalization and aligned flips run on CUDA.
+
+Validation retains every full image and the existing 99-threshold Dice sweep. It batches five tiles per forward pass, blends the probabilities in the original order and counts threshold bins on the GPU. AP and clDice remain in the final evaluation. The validation tile batch is independent of the optimizer batch. Different CUDA kernels and floating-point rounding can change individual predictions.
+
+The reported loader wait includes crop planning and time waiting for prefetched batches. Step wall time covers transfers, augmentation, forward and backward passes and optimizer work, excluding that wait. Timings are wall-clock partitions, so asynchronous work may overlap. The first epoch includes worker startup and cuDNN algorithm selection. NVML samples GPU utilization every half second. Peak allocated and reserved memory come from PyTorch and exclude driver overhead.
+
+### Measured RGB U-Net benchmark
+
+[Raw timing data](results/modal-a10-benchmark.json) from a single A10 with batch size 2, learning rate 0.001 and seed 42. Each epoch included 958 optimizer steps and 119 validation photographs. Cache construction took 22.63 seconds and used 11.68 GiB of host memory.
+
+| Epoch | Loader wait | Training steps | Validation | Checkpoint | Total | GPU utilization | Peak allocated VRAM |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0.77 s | 86.74 s | 53.22 s | 0.12 s | 140.86 s | 86.4% | 1.77 GiB |
+| 2 | 0.38 s | 89.72 s | 48.22 s | 0.09 s | 138.41 s | 88.1% | 1.66 GiB |
+
+At the measured A10 rates, the requested resources cost $1.3072 per worker-hour ($0.99 GPU, $0.1892 CPU and $0.128 memory). Applying the 306.29-second benchmark plus 28 more epochs at 138.41 seconds to all 24 jobs gives **27.88 worker-hours and $36.44**. Eight continuously occupied workers would take about 3.48 hours. This is a training and validation estimate from one configuration, before calibration, final testing, storage, transfers, retries, extra Volume latency and coordinator overhead. Other models, L4 assignments, previously saved progress and early stopping will change actual costs.
+
 ## Resource estimate
 
 Check current workspace rates and available credits before starting.
@@ -62,7 +87,7 @@ After reviewing the smoke results, GPU availability and cost, obtain confirmatio
 modal run --detach modal_experiments.py --full
 ```
 
-A remote CPU coordinator submits one job per model and seed using starmap. Each worker requests a single GPU, preferring L4 with A10 as the fallback. No region, cloud, CPU or memory reservation constrains GPU placement. The worker timeout is 24 hours with one retry and a two-second scale-down window. Workers log their GPU, use TF32 and native BF16 where supported, and otherwise use FP16 with the existing training scaler. Each container extracts required archives into local temporary storage once.
+A remote CPU coordinator submits one job per model and seed using starmap. Each worker requests a single GPU, preferring L4 with A10 as the fallback, four CPU cores and 16 GiB of RAM. No region or cloud is pinned. The worker timeout is 24 hours with one retry and a two-second scale-down window. Workers log their GPU, enable cuDNN benchmarking, use TF32 and native BF16 where supported, and otherwise use FP16 with the existing training scaler.
 
 Training and evaluation are separate stages. The coordinator computes one validation precision target after all training jobs finish. The Volume path is `experiments/{smoke|full}/{green|rgb}/{model}/{seed}/`. The trainer saves best and latest checkpoints. An interrupted training job resumes from the latest persisted epoch. Each stage atomically writes its own JSON completion marker last and commits the Volume. Restart the same command after an interruption. Do not start overlapping coordinators for the same study. Use a fresh Volume name for changed data, training settings or protocol.
 

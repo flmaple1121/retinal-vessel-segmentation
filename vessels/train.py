@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -150,7 +151,9 @@ def validate(model, name, pairs, stats, cfg, cache_dir=None):
     return t, d, np.mean(curves, axis=0).tolist()
 
 
-def train(name, sets, cfg, folder="runs", stats=None):
+def train(
+    name, sets, cfg, folder="runs", stats=None, *, accelerated=False, profile=None
+):
     sets = data.usable(sets)
     folder, key = setup(name, sets, cfg, folder)
     pairs, val = sets["train"], sets["val"]
@@ -159,6 +162,10 @@ def train(name, sets, cfg, folder="runs", stats=None):
     torch.manual_seed(cfg["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = build(name, cfg["width"], cfg.get("rgb", False)).to(device)
+    if accelerated:
+        from .accelerated import Pipeline, validate_cached
+
+        model.to(memory_format=torch.channels_last)
     print(name, "device", device, flush=True)
     opt = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
     amp = torch.amp.GradScaler("cuda", enabled=device == "cuda")
@@ -176,6 +183,16 @@ def train(name, sets, cfg, folder="runs", stats=None):
         history, best, stale, stats = [
             state[k] for k in ("history", "best", "stale", "stats")
         ]
+    pipeline = None
+    if accelerated:
+        if stale >= cfg["patience"] or len(history) >= cfg["epochs"]:
+            return history
+        pipeline = Pipeline(pairs, val, cfg, stats)
+        stats = pipeline.stats
+        if profile is not None:
+            profile.update(
+                cache_seconds=pipeline.cache_seconds, cache_gib=pipeline.cache_gib
+            )
     elif stats is None:
         stats = normalization(name, pairs, cfg, folder)
     cache_dir = None
@@ -191,21 +208,39 @@ def train(name, sets, cfg, folder="runs", stats=None):
             break
         model.train()
         losses = []
+        if pipeline:
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+        start = time.perf_counter()
         rng = np.random.default_rng(cfg["seed"] + epoch)
-        for batch in batches(name, pairs, cfg, folder, stats, rng):
-            x, y, m = (
-                torch.as_tensor(z, device=device, dtype=torch.float32) for z in batch
-            )
+        stream = (
+            pipeline.batches(epoch)
+            if pipeline
+            else batches(name, pairs, cfg, folder, stats, rng)
+        )
+        for batch in stream:
+            if pipeline:
+                x, y, m = batch
+            else:
+                x, y, m = (
+                    torch.as_tensor(z, device=device, dtype=torch.float32)
+                    for z in batch
+                )
             opt.zero_grad(set_to_none=True)
             with torch.autocast(device, enabled=device == "cuda"):
                 value = loss(model(x), y, m, name != "mlp")
-            if not torch.isfinite(value):
+            if not pipeline and not torch.isfinite(value):
                 raise ValueError("Non-finite training loss")
             amp.scale(value).backward()
             amp.step(opt)
             amp.update()
-            losses.append(value.item())
-            if cfg.get("rgb") and len(losses) % 100 == 0:
+            losses.append(value.detach() if pipeline else value.item())
+            if (pipeline or cfg.get("rgb")) and len(losses) % 100 == 0:
+                running = (
+                    torch.stack(losses).mean().item() if pipeline else np.mean(losses)
+                )
+                if not np.isfinite(running):
+                    raise ValueError("Non-finite training loss")
                 print(
                     name,
                     "epoch",
@@ -213,12 +248,22 @@ def train(name, sets, cfg, folder="runs", stats=None):
                     "batch",
                     len(losses),
                     "loss",
-                    round(float(np.mean(losses)), 4),
+                    round(float(running), 4),
                     flush=True,
                 )
         if not losses:
             raise ValueError("No training batches")
-        t, d, curve = validate(model, name, val, stats, cfg, cache_dir)
+        if pipeline:
+            losses = torch.stack(losses).cpu().tolist()
+            if not np.isfinite(losses).all():
+                raise ValueError("Non-finite training loss")
+            validation_start = time.perf_counter()
+            t, d, curve = validate_cached(
+                model, pipeline.validation, stats, cfg, device
+            )
+            validation_end = time.perf_counter()
+        else:
+            t, d, curve = validate(model, name, val, stats, cfg, cache_dir)
         history.append(
             {
                 "epoch": epoch + 1,
@@ -264,5 +309,31 @@ def train(name, sets, cfg, folder="runs", stats=None):
             ),
             latest,
         )
+        if pipeline:
+            end = time.perf_counter()
+            timing = {
+                "epoch": epoch + 1,
+                "batches": len(losses),
+                "seconds": end - start,
+                "loader_wait": pipeline.wait,
+                "step_wall": validation_start - start - pipeline.wait,
+                "validation": validation_end - validation_start,
+                "checkpoint": end - validation_end,
+                "allocated_gib": torch.cuda.max_memory_allocated() / 2**30,
+                "reserved_gib": torch.cuda.max_memory_reserved() / 2**30,
+                "loss": history[-1]["loss"],
+                "dice": d,
+                "threshold": t,
+            }
+            if profile is not None:
+                timing["utilization"] = profile["monitor"].mean(start, end)
+                timing["train_utilization"] = profile["monitor"].mean(
+                    start, validation_start
+                )
+                timing["validation_utilization"] = profile["monitor"].mean(
+                    validation_start, validation_end
+                )
+                profile["epochs"].append(timing)
+            print("Epoch profile", json.dumps(timing), flush=True)
     (folder / "history.json").write_text(json.dumps(history))
     return history

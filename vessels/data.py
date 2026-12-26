@@ -114,13 +114,18 @@ def field(rgb):
     ).astype(bool)
 
 
-def read(pair, rgb=False):
+def read_uint8(pair, rgb=False):
     bgr = cv2.imread(str(pair[0]))
     y = cv2.imread(str(pair[1]), cv2.IMREAD_GRAYSCALE)
     if bgr is None or y is None or bgr.shape[:2] != y.shape:
         raise ValueError(str(pair))
-    x = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB) if rgb else bgr[:, :, 1]
-    return x.astype("float32") / 255, y > 127, field(bgr)
+    x = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB) if rgb else bgr[:, :, 1].copy()
+    return x, y > 127, field(bgr)
+
+
+def read(pair, rgb=False):
+    x, y, mask = read_uint8(pair, rgb)
+    return x.astype("float32") / 255, y, mask
 
 
 BLANK_MASKS = {"447_G.png", "448_G.png"}
@@ -157,13 +162,19 @@ def audit(sets):
         print(split, len(pairs), "excluded annotated pixels", excluded, flush=True)
 
 
-def patches(image, cfg, rng):
+def crop_plan(shape, cfg, rng):
     n = cfg["patch"]
-    h, w = image[0].shape[:2]
+    h, w = shape[:2]
     for _ in range(cfg["patches_per_image"]):
         i, j = rng.integers([h - n + 1, w - n + 1])
+        yield i, j, (rng.random() < 0.5, rng.random() < 0.5)
+
+
+def patches(image, cfg, rng):
+    n = cfg["patch"]
+    for i, j, flips in crop_plan(image[0].shape, cfg, rng):
         a = [x[i : i + n, j : j + n] for x in image]
-        for axis in (0, 1):
-            if rng.random() < 0.5:
+        for axis, flip in enumerate(flips):
+            if flip:
                 a = [np.flip(x, axis) for x in a]
         yield tuple(x.copy() for x in a)
