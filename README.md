@@ -1,5 +1,23 @@
 # Retinal vessel segmentation on FIVES
 
+## Inference stride ablation
+
+Import [fives_stride.ipynb](https://raw.githubusercontent.com/flmaple1121/retinal-vessel-segmentation/experiments/stride-ablation/notebooks/fives_stride.ipynb) into Kaggle. Enable **Internet**, select **GPU T4 x2** and **Run All**. The notebook fetches the [four checkpoints](weights/) from a pinned GitHub commit, verifies their SHA-256 hashes and run manifests, and downloads FIVES. Set `ATTACHED` only if you already have the original RAR or extracted FIVES dataset. Set `SMOKE_ONLY = True` for one validation entry.
+
+The experiment changes only the inference stride. Each green and RGB FCN and U-Net retains its original weights, normalization and validation-selected threshold. The two workers average tile probabilities over each 2048 × 2048 field before thresholding. Training crops and checkpoint selection remain unchanged. The pixel MLP is excluded.
+
+| Worker | Stride | Overlap along each axis | 512 × 512 tiles per image |
+|---|---:|---:|---:|
+| GPU 0 | 512 | 0% | 16 |
+| GPU 0 | 384 | 25% reference | 25 |
+| GPU 1 | 256 | 50% | 49 |
+
+This assigns 41 and 49 tiles per model per image to the two GPUs. Rerunning the reference also lets us check reproducibility against the archived scores below. Positive paired Dice differences indicate improvement over the rerun at stride 384.
+
+Download **`/kaggle/working/fives-stride/full/report.zip`** after completion. It contains 2,400 per-image measurements, 800 paired Dice comparisons, summary means, environment details and matched prediction masks for one entry per diagnosis. Inference times include probability blending and exclude scoring. The concurrent workload limits timing comparisons.
+
+## Original experiments
+
 Two experiments compare vessel segmentation on the same **200 held-out FIVES entries**. The first compares a pixel classifier using ten handcrafted green-channel features with two convolutional networks trained on the green channel. The second trains the same FCN and U-Net architectures on RGB photographs.
 
 **RGB FCN achieved the highest mean Dice (0.8784)** and recovered the largest fraction of annotated vessel pixels. **RGB U-Net achieved the highest precision (0.8975)**. The Dice gap between them was only 0.18 percentage points.
