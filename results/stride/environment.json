@@ -1,0 +1,25 @@
+{
+  "revision": "2d334faed93b1045a7cf46cddbe9f983c57197ec",
+  "devices": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "checkpoints": {
+    "green-fcn": "f04e41a3fc02b507ac71234aa2c78dd627b2fdead6e69fe79f30a40a31419ef4",
+    "green-unet": "72ef57ff5953775fbdf1ba84dfd0700bca360d7d3735a5d9bf1f923c610be7b9",
+    "rgb-fcn": "31737dc87ec4e950b25cd0a8c73fbbc01e406076e64a32d9119838ad34121875",
+    "rgb-unet": "f14ece087d8437e27794417a5b2ebe04bb314667497dd57a228e186ec62cbd07"
+  },
+  "smoke": false,
+  "schedule": [
+    [
+      512,
+      384
+    ],
+    [
+      256
+    ]
+  ]
+}

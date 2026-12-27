@@ -2,6 +2,21 @@
 
 ## Inference stride ablation
 
+**Keep 25% overlap as the default.** Across four frozen CNNs, it captured 91.6% of the mean Dice improvement from 0% to 50% overlap. Increasing overlap from 25% to 50% raised mean Dice by 0.111 percentage points while increasing the tile count from 25 to 49. RGB FCN with 50% overlap had the highest mean Dice (0.8798).
+
+| Model | 0% · stride 512 | 25% · stride 384 | 50% · stride 256 |
+|---|---:|---:|---:|
+| Green FCN | 0.8564 | 0.8689 | 0.8696 |
+| Green U-Net | 0.8617 | 0.8740 | 0.8755 |
+| RGB FCN | 0.8664 | 0.8784 | **0.8798** |
+| RGB U-Net | 0.8649 | 0.8766 | 0.8775 |
+
+[Paired analysis and tile boundary examples](results/stride/README.md) · [All metrics and timings](results/stride/summary.csv) · [Per-image scores](results/stride/per_image.csv)
+
+The 25% rerun reproduced all five archived metrics exactly for every model and test entry. The original experiments below use 25% overlap throughout.
+
+### Reproduce the stride experiment
+
 Import [fives_stride.ipynb](https://raw.githubusercontent.com/flmaple1121/retinal-vessel-segmentation/experiments/stride-ablation/notebooks/fives_stride.ipynb) into Kaggle. Enable **Internet**, select **GPU T4 x2** and **Run All**. The notebook fetches the [four checkpoints](weights/) from a pinned GitHub commit, verifies their SHA-256 hashes and run manifests, and downloads FIVES. Set `ATTACHED` only if you already have the original RAR or extracted FIVES dataset. Set `SMOKE_ONLY = True` for one validation entry.
 
 The experiment changes only the inference stride. Each green and RGB FCN and U-Net retains its original weights, normalization and validation-selected threshold. The two workers average tile probabilities over each 2048 × 2048 field before thresholding. Training crops and checkpoint selection remain unchanged. The pixel MLP is excluded.
